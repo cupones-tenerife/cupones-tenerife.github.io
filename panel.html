@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel de colaboraciones</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="estilos.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+<div class="wrap wide">
+  <h1>Colaboraciones · trazabilidad</h1>
+  <div class="card" id="login" style="max-width:420px">
+    <label class="muted">PIN del panel</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <button id="btnEntrar" onclick="cargar()">Entrar</button>
+    <p id="msg" class="muted"></p>
+  </div>
+  <div id="app" style="display:none">
+    <div class="tabs">
+      <button class="tab on" data-t="resumen">📊 Resumen</button>
+      <button class="tab" data-t="historial">🧾 Historial</button>
+      <button class="tab" data-t="carteles">🔳 Carteles QR</button>
+      <button class="tab" onclick="cargar()" style="margin-left:auto">↻ Actualizar</button>
+    </div>
+    <div class="card filtros">
+      <div><label class="muted small">Desde</label><input type="date" id="fDesde"></div>
+      <div><label class="muted small">Hasta</label><input type="date" id="fHasta"></div>
+      <div><label class="muted small">Colaboración</label><select id="fColab"></select></div>
+      <div style="flex:0 0 auto;min-width:0"><button class="mini ghost" onclick="rango(30)">30 días</button> <button class="mini ghost" onclick="rango(90)">90 días</button> <button class="mini ghost" onclick="rango(0)">Todo</button></div>
+    </div>
+
+    <div id="t-resumen">
+      <div class="kpis" id="kpis"></div>
+      <div class="card">
+        <h2>¿Qué te trae cada colaboración?</h2>
+        <div class="tbl"><table id="ranking"></table></div>
+        <p class="muted small" style="margin-bottom:0">Conversión = clientes que llegaron a canjear a la BP ÷ clientes que sacaron cupón en el comercio. 🟢 20 % o más · 🟡 5–20 % · 🔴 menos del 5 %.</p>
+      </div>
+      <div class="charts">
+        <div class="card"><h2>Tendencia semanal</h2><p class="muted small" style="margin-top:-6px">Cupones sacados en el comercio vs. canjes en la BP (semana que empieza el lunes indicado)</p><div class="chartbox"><canvas id="chSemana"></canvas></div></div>
+        <div class="card"><h2>¿Cuántos días tardan en venir?</h2><p class="muted small" style="margin-top:-6px">Días entre el escaneo en el comercio y el canje en la BP</p><div class="chartbox"><canvas id="chDias"></canvas></div></div>
+        <div class="card"><h2>Litros por combustible</h2><p class="muted small" style="margin-top:-6px">Litros vendidos a clientes con cupón, por tipo de combustible</p><div class="chartbox"><canvas id="chComb"></canvas></div></div>
+        <div class="card"><h2>¿En qué BP canjean?</h2><p class="muted small" style="margin-top:-6px">Canjes por estación</p><div class="chartbox"><canvas id="chEst"></canvas></div></div>
+        <div class="card"><h2>Resumen para BP</h2><p class="muted small" style="margin-top:-6px">Listo para pegar en un correo a tu RTM</p>
+          <textarea id="txtResumen" rows="9" style="font-size:13px"></textarea>
+          <button class="mini" onclick="copiar()">Copiar texto</button> <span id="copiado" class="muted small"></span></div>
+      </div>
+    </div>
+
+    <div id="t-historial" style="display:none">
+      <div class="card">
+        <div class="filtros" style="margin-bottom:10px">
+          <div><label class="muted small">Buscar código</label><input id="hBuscar" inputmode="numeric" placeholder="Ej. 805978"></div>
+          <div><label class="muted small">Estado</label><select id="hEstado"><option value="">Todos</option><option>CANJEADO</option><option>PENDIENTE</option><option>CADUCADO</option></select></div>
+        </div>
+        <div class="tbl"><table id="hist"></table></div>
+        <p class="muted small" id="histNota"></p>
+      </div>
+    </div>
+
+    <div id="t-carteles" style="display:none">
+      <p class="muted">Cada comercio tiene su QR. Mantén pulsado (o clic derecho) sobre el QR para guardarlo e imprimirlo en el cartel.</p>
+      <div class="grid" id="carteles"></div>
+      <p class="muted small">Página para los operarios: <a id="lnkCanje" target="_blank" rel="noopener"></a></p>
+    </div>
+  </div>
+</div>
+<script>
+var PIN = '', D = null, charts = {};
+var TZ = 'Atlantic/Canary', DIA = 86400000;
+var AZUL = '#257de0', NARANJA = '#f47230';
+function $(id) { return document.getElementById(id); }
+function el(tag, texto, clase) { var e = document.createElement(tag); if (texto != null) e.textContent = texto; if (clase) e.className = clase; return e; }
+function fd(ms) { return ms ? new Date(ms).toLocaleDateString('es-ES', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; }
+function fdt(ms) { return ms ? new Date(ms).toLocaleString('es-ES', { timeZone: TZ, day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; }
+function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+function num(n) { return Number(n).toLocaleString('es-ES'); }
+function isoDia(ms) { var d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+document.querySelectorAll('.tab[data-t]').forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll('.tab[data-t]').forEach(function (x) { x.classList.toggle('on', x === b); });
+    ['resumen', 'historial', 'carteles'].forEach(function (t) { $('t-' + t).style.display = (t === b.dataset.t) ? 'block' : 'none'; });
+  };
+});
+['fDesde', 'fHasta', 'fColab', 'hEstado'].forEach(function (id) { $(id).addEventListener('change', pintarTodo); });
+$('hBuscar').addEventListener('input', pintarHistorial);
+$('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') cargar(); });
+
+function cargar() {
+  if (!PIN) PIN = $('pin').value.trim();
+  $('btnEntrar').disabled = true; $('msg').textContent = 'Cargando…';
+  google.script.run
+    .withSuccessHandler(function (d) {
+      $('btnEntrar').disabled = false; $('msg').textContent = '';
+      D = d; prepararDatos();
+      $('login').style.display = 'none'; $('app').style.display = 'block';
+      pintarTodo(); pintarCarteles();
+    })
+    .withFailureHandler(function (err) { PIN = ''; $('btnEntrar').disabled = false; $('msg').textContent = err.message; $('login').style.display = 'block'; $('app').style.display = 'none'; })
+    .datosPanel(PIN);
+}
+
+function prepararDatos() {
+  D.nombre = {}; D.colabs.forEach(function (c) { D.nombre[c.id] = c.nombre; });
+  D.cup = D.cupones.map(function (r) {
+    var estado = r[4];
+    if (estado === 'PENDIENTE' && !(r[3] && r[3] > D.ahora)) estado = 'CADUCADO';
+    return { cod: r[0], id: r[1], esc: r[2], cad: r[3], estado: estado, canje: r[5], estacion: r[6], imp: r[7], dias: r[8], met: r[9], foto: r[10], lit: r[11] || 0, comb: r[12] || '' };
+  });
+  var sel = $('fColab'), prev = sel.value; sel.innerHTML = '';
+  sel.appendChild(new Option('Todas', ''));
+  D.colabs.forEach(function (c) { sel.appendChild(new Option(c.nombre, c.id)); });
+  sel.value = prev;
+}
+
+function rango(dias) {
+  if (dias) { $('fDesde').value = isoDia(Date.now() - dias * DIA); $('fHasta').value = isoDia(Date.now()); }
+  else { $('fDesde').value = ''; $('fHasta').value = ''; }
+  pintarTodo();
+}
+function limites() {
+  var a = $('fDesde').value ? new Date($('fDesde').value + 'T00:00:00').getTime() : -Infinity;
+  var b = $('fHasta').value ? new Date($('fHasta').value + 'T00:00:00').getTime() + DIA : Infinity;
+  return { a: a, b: b };
+}
+function dentro(ms, L) { return ms != null && ms >= L.a && ms < L.b; }
+
+function pintarTodo() { if (!D) return; pintarResumen(); pintarHistorial(); }
+
+function statsDe(id, L) {
+  var esc = D.escaneos.filter(function (e) { return (!id || e[1] === id) && dentro(e[0], L); }).length;
+  var cs = D.cup.filter(function (c) { return (!id || c.id === id) && dentro(c.esc, L); });
+  var canj = cs.filter(function (c) { return c.estado === 'CANJEADO'; });
+  var dias = canj.map(function (c) { return c.dias; }).filter(function (d) { return d != null; });
+  var todosCanj = D.cup.filter(function (c) { return (!id || c.id === id) && c.estado === 'CANJEADO'; });
+  var ultCanje = todosCanj.reduce(function (m, c) { return Math.max(m, c.canje || 0); }, 0);
+  var ultEsc = D.cup.filter(function (c) { return !id || c.id === id; }).reduce(function (m, c) { return Math.max(m, c.esc || 0); }, 0);
+  var porComb = {};
+  canj.forEach(function (c) { if (c.comb) porComb[c.comb] = (porComb[c.comb] || 0) + c.lit; });
+  var litros = canj.reduce(function (s, c) { return s + (c.lit || 0); }, 0);
+  var litUlt = canj.reduce(function (s, c) { return s + (/ultimate/i.test(c.comb) ? c.lit : 0); }, 0);
+  return {
+    escaneos: esc, cupones: cs.length, canjes: canj.length, conv: pct(canj.length, cs.length),
+    litros: litros, litUlt: litUlt, pctUlt: pct(litUlt, litros), porComb: porComb,
+    importe: canj.reduce(function (s, c) { return s + (c.imp || 0); }, 0),
+    diasMedios: dias.length ? Math.round(dias.reduce(function (a, b) { return a + b; }, 0) / dias.length * 10) / 10 : null,
+    ultCanje: ultCanje, ultEsc: ultEsc
+  };
+}
+function semaforo(s) {
+  if (!s.cupones) return '⚪ Sin escaneos';
+  if (s.conv >= 20) return '🟢 Funciona';
+  if (s.conv >= 5) return '🟡 Floja';
+  return '🔴 No convierte';
+}
+
+function pintarResumen() {
+  var L = limites(), idSel = $('fColab').value;
+  var t = statsDe(idSel, L);
+  var k = $('kpis'); k.innerHTML = '';
+  [[num(t.escaneos), 'escaneos en el comercio'], [num(t.cupones), 'clientes con cupón'], [num(t.canjes), 'canjes en la BP'],
+   [t.conv + ' %', 'conversión'],
+   [num(Math.round(t.litros)) + ' L', 'litros vendidos'], [num(Math.round(t.importe)) + ' €', 'facturado en carburante'],
+   [num(Math.round(t.litUlt)) + ' L', 'de Ultimate (' + t.pctUlt + ' % de los litros)'],
+   [t.diasMedios == null ? '—' : String(t.diasMedios).replace('.', ',') + ' d', 'tardan de media en venir']]
+    .forEach(function (x) { var d = el('div', null, 'kpi'); d.appendChild(el('b', x[0])); d.appendChild(el('span', x[1])); k.appendChild(d); });
+
+  // Ranking
+  var tb = $('ranking'); tb.innerHTML = '';
+  var h = el('tr');
+  [['Comercio', ''], ['Escaneos', 'n'], ['Clientes', 'n'], ['Canjes BP', 'n'], ['Conversión', 'n'], ['Litros', 'n'], ['€ carburante', 'n'], ['Ultimate', 'n'], ['Días medios', 'n'], ['Último escaneo', ''], ['Último canje', ''], ['Estado', '']]
+    .forEach(function (x) { h.appendChild(el('th', x[0], x[1])); });
+  tb.appendChild(h);
+  var filas = D.colabs.map(function (c) { var s = statsDe(c.id, L); s.c = c; return s; })
+    .sort(function (a, b) { return b.litros - a.litros || b.conv - a.conv; });
+  filas.forEach(function (s) {
+    var tr = el('tr');
+    tr.appendChild(el('td', s.c.nombre + (s.c.activa ? '' : ' (pausada)')));
+    tr.appendChild(el('td', num(s.escaneos), 'n')); tr.appendChild(el('td', num(s.cupones), 'n'));
+    tr.appendChild(el('td', num(s.canjes), 'n')); tr.appendChild(el('td', s.conv + ' %', 'n'));
+    tr.appendChild(el('td', s.litros ? num(Math.round(s.litros)) + ' L' : '—', 'n'));
+    tr.appendChild(el('td', s.importe ? num(Math.round(s.importe)) + ' €' : '—', 'n'));
+    tr.appendChild(el('td', s.litUlt ? num(Math.round(s.litUlt)) + ' L (' + s.pctUlt + ' %)' : '—', 'n'));
+    tr.appendChild(el('td', s.diasMedios == null ? '—' : String(s.diasMedios).replace('.', ','), 'n'));
+    tr.appendChild(el('td', s.ultEsc ? fd(s.ultEsc) : '—'));
+    tr.appendChild(el('td', s.ultCanje ? fd(s.ultCanje) : 'ninguno'));
+    tr.appendChild(el('td', semaforo(s)));
+    tb.appendChild(tr);
+  });
+  if (!filas.length) { var tr0 = el('tr'); var td0 = el('td', 'Añade colaboraciones en la hoja «Colaboraciones».'); td0.colSpan = 12; tr0.appendChild(td0); tb.appendChild(tr0); }
+
+  pintarGraficos(idSel, L);
+  $('txtResumen').value = textoResumen(filas, L);
+}
+
+function grafico(id, cfg) {
+  if (!window.Chart) return;
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), cfg);
+}
+var baseOpts = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { position: 'top', align: 'start', labels: { boxWidth: 12, boxHeight: 12, color: '#3d4a3d' } }, tooltip: { mode: 'index', intersect: false } },
+  scales: { x: { grid: { display: false }, ticks: { color: '#5d6b5d' } }, y: { beginAtZero: true, ticks: { precision: 0, color: '#5d6b5d' }, grid: { color: '#edf1ed' } } }
+};
+function opts(extra) { return Object.assign({}, JSON.parse(JSON.stringify(baseOpts)), extra || {}); }
+function barra(color) { return { backgroundColor: color, borderRadius: 4, maxBarThickness: 28, borderSkipped: 'start' }; }
+
+function lunes(ms) { var d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }
+
+function pintarGraficos(idSel, L) {
+  var cs = D.cup.filter(function (c) { return !idSel || c.id === idSel; });
+  // Semanas: desde el primer dato (o filtro) hasta hoy, máximo 26
+  var fin = lunes(isFinite(L.b) ? Math.min(L.b - 1, D.ahora) : D.ahora);
+  var minDato = cs.reduce(function (m, c) { return Math.min(m, c.esc || Infinity); }, Infinity);
+  var ini = lunes(isFinite(L.a) ? L.a : (isFinite(minDato) ? minDato : D.ahora));
+  var semanas = [];
+  for (var w = ini; w <= fin; w += 7 * DIA) semanas.push(lunes(w + DIA));
+  semanas = semanas.filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(-26);
+  var idx = {}; semanas.forEach(function (w, i) { idx[w] = i; });
+  var sc = semanas.map(function () { return 0; }), sj = semanas.map(function () { return 0; });
+  cs.forEach(function (c) {
+    if (c.esc != null && idx[lunes(c.esc)] != null) sc[idx[lunes(c.esc)]]++;
+    if (c.estado === 'CANJEADO' && c.canje != null && idx[lunes(c.canje)] != null) sj[idx[lunes(c.canje)]]++;
+  });
+  grafico('chSemana', {
+    type: 'bar',
+    data: { labels: semanas.map(function (w) { return new Date(w).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }); }),
+      datasets: [Object.assign({ label: 'Cupones en el comercio', data: sc }, barra(AZUL)), Object.assign({ label: 'Canjes en la BP', data: sj }, barra(NARANJA))] },
+    options: opts()
+  });
+
+  var canjF = cs.filter(function (c) { return c.estado === 'CANJEADO' && dentro(c.esc, L); });
+  var tramos = [['Mismo día', 0, 0], ['1–3 días', 1, 3], ['4–7 días', 4, 7], ['8–14 días', 8, 14], ['15–30 días', 15, 30], ['Más de 30', 31, 1e9]];
+  grafico('chDias', {
+    type: 'bar',
+    data: { labels: tramos.map(function (t) { return t[0]; }),
+      datasets: [Object.assign({ label: 'Canjes', data: tramos.map(function (t) { return canjF.filter(function (c) { return c.dias != null && c.dias >= t[1] && c.dias <= t[2]; }).length; }) }, barra(AZUL))] },
+    options: opts({ plugins: { legend: { display: false }, tooltip: { intersect: false } } })
+  });
+
+  var tC = statsDe(idSel, L);
+  grafico('chComb', {
+    type: 'bar',
+    data: { labels: D.combustibles,
+      datasets: [Object.assign({ label: 'Litros', data: D.combustibles.map(function (c) { return Math.round(tC.porComb[c] || 0); }) }, barra(AZUL))] },
+    options: opts({ plugins: { legend: { display: false }, tooltip: { intersect: false, callbacks: { label: function (x) { return num(x.parsed.y) + ' L'; } } } } })
+  });
+
+  grafico('chEst', {
+    type: 'bar',
+    data: { labels: D.estaciones,
+      datasets: [Object.assign({ label: 'Canjes', data: D.estaciones.map(function (e) { return canjF.filter(function (c) { return c.estacion === e; }).length; }) }, barra(AZUL))] },
+    options: opts({ indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { intersect: false } },
+      scales: { x: { beginAtZero: true, ticks: { precision: 0, color: '#5d6b5d' }, grid: { color: '#edf1ed' } }, y: { grid: { display: false }, ticks: { color: '#3d4a3d' } } } })
+  });
+}
+
+function textoResumen(filas, L) {
+  var desde = isFinite(L.a) ? fd(L.a) : (filas.length ? fd(D.cup.reduce(function (m, c) { return Math.min(m, c.esc || Infinity); }, Infinity)) : '');
+  var hasta = isFinite(L.b) ? fd(L.b - DIA) : fd(D.ahora);
+  var lin = ['Resultados de las colaboraciones con QR (' + (desde || '—') + ' – ' + hasta + ')', ''];
+  filas.forEach(function (s) {
+    var t = '• ' + s.c.nombre + ': ' + num(s.escaneos) + ' escaneos, ' + num(s.cupones) + ' clientes con cupón y ' + num(s.canjes) + ' canjes en nuestras BP (' + s.conv + ' %).';
+    if (s.litros) t += ' Han repostado ' + num(Math.round(s.litros)) + ' L (' + num(Math.round(s.importe)) + ' €), de ellos ' + num(Math.round(s.litUlt)) + ' L de Ultimate (' + s.pctUlt + ' %).';
+    if (s.diasMedios != null) t += ' Tardan de media ' + String(s.diasMedios).replace('.', ',') + ' días en venir.';
+    if (s.canjes === 0 && s.cupones > 0) t += ' Ningún canje todavía' + (s.ultEsc ? ' (último escaneo el ' + fd(s.ultEsc) + ')' : '') + '.';
+    else if (s.ultCanje) t += ' Último canje: ' + fd(s.ultCanje) + '.';
+    lin.push(t);
+  });
+  var tot = statsDe('', L);
+  lin.push('');
+  lin.push('Total: ' + num(tot.escaneos) + ' escaneos, ' + num(tot.cupones) + ' clientes con cupón, ' + num(tot.canjes) + ' canjes (' + tot.conv + ' % de conversión), '
+    + num(Math.round(tot.litros)) + ' L y ' + num(Math.round(tot.importe)) + ' € en carburante (' + num(Math.round(tot.litUlt)) + ' L de Ultimate), sin imprimir flyers.');
+  return lin.join('\n');
+}
+function copiar() {
+  var t = $('txtResumen'); t.select();
+  var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  $('copiado').textContent = ok ? 'Copiado ✔' : 'Selecciona el texto y cópialo';
+}
+
+function pintarHistorial() {
+  if (!D) return;
+  var L = limites(), idSel = $('fColab').value, est = $('hEstado').value, q = $('hBuscar').value.replace(/\D/g, '');
+  var filas = D.cup.filter(function (c) {
+    return (!idSel || c.id === idSel) && (!est || c.estado === est) && (!q || c.cod.indexOf(q) >= 0) && (dentro(c.esc, L) || dentro(c.canje, L));
+  }).sort(function (a, b) { return Math.max(b.esc || 0, b.canje || 0) - Math.max(a.esc || 0, a.canje || 0); });
+  var t = $('hist'); t.innerHTML = '';
+  var h = el('tr');
+  [['Código', ''], ['Comercio', ''], ['Escaneado en comercio', ''], ['Estado', ''], ['Canjeado en BP', ''], ['Días', 'n'], ['Estación', ''], ['Combustible', ''], ['Litros', 'n'], ['Importe', 'n'], ['Método', ''], ['Foto', '']]
+    .forEach(function (x) { h.appendChild(el('th', x[0], x[1])); });
+  t.appendChild(h);
+  filas.slice(0, 500).forEach(function (c) {
+    var tr = el('tr');
+    tr.appendChild(el('td', c.cod)); tr.appendChild(el('td', D.nombre[c.id] || c.id)); tr.appendChild(el('td', fdt(c.esc)));
+    var tdE = el('td'); tdE.appendChild(el('span', c.estado, 'pill p-' + c.estado)); tr.appendChild(tdE);
+    tr.appendChild(el('td', fdt(c.canje))); tr.appendChild(el('td', c.dias == null ? '' : String(c.dias), 'n'));
+    tr.appendChild(el('td', c.estacion)); tr.appendChild(el('td', c.comb));
+    tr.appendChild(el('td', c.lit ? String(c.lit).replace('.', ',') + ' L' : '', 'n'));
+    tr.appendChild(el('td', c.imp ? String(c.imp).replace('.', ',') + ' €' : '', 'n'));
+    tr.appendChild(el('td', c.met));
+    var tdF = el('td');
+    if (/^https:\/\//.test(c.foto)) { var a = el('a', 'ver'); a.href = c.foto; a.target = '_blank'; a.rel = 'noopener'; tdF.appendChild(a); }
+    tr.appendChild(tdF);
+    t.appendChild(tr);
+  });
+  if (!filas.length) { var tr0 = el('tr'); var td0 = el('td', 'No hay movimientos con estos filtros.'); td0.colSpan = 12; tr0.appendChild(td0); t.appendChild(tr0); }
+  $('histNota').textContent = filas.length > 500 ? 'Mostrando 500 de ' + num(filas.length) + '. El histórico completo está en la hoja «Cupones».' : num(filas.length) + ' cupones.';
+}
+
+function pintarCarteles() {
+  var cont = $('carteles'); cont.innerHTML = '';
+  D.colabs.forEach(function (c) {
+    var card = el('div', null, 'card qrcard center');
+    card.appendChild(el('h2', c.nombre + (c.activa ? '' : ' (pausada)')));
+    card.appendChild(el('div', c.oferta, 'muted'));
+    if (/^https:\/\//.test(c.url) && window.qrcode) {
+      try { var q = qrcode(0, 'M'); q.addData(c.url); q.make(); var img = el('img'); img.src = q.createDataURL(12, 4); img.alt = 'QR ' + c.nombre; card.appendChild(img); } catch (e) {}
+    }
+    var a = el('a', 'Probar como cliente'); a.href = c.url; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
+    cont.appendChild(card);
+  });
+  if (/^https:\/\//.test(D.canjeUrl)) { $('lnkCanje').href = D.canjeUrl; $('lnkCanje').textContent = D.canjeUrl; }
+}
+</script>
+</body>
+</html>

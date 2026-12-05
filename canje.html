@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canje de cupones · Estaciones BP</title>
+<meta name="theme-color" content="#0a7d12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Canje cupones">
+<link rel="stylesheet" href="estilos.css">
+<style>
+.cam{background:linear-gradient(135deg,#0a7d12,#2fa83a);font-size:19px;padding:18px;box-shadow:0 4px 14px rgba(10,125,18,.25)}
+.scan{position:fixed;inset:0;background:#000;z-index:80;flex-direction:column;align-items:center;justify-content:center}
+.scan video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.scan-marco{position:relative;width:64vmin;height:64vmin;border:4px solid #fff;border-radius:20px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.scan-t{position:absolute;top:24px;left:0;right:0;text-align:center;color:#fff;font-size:18px;font-weight:600;text-shadow:0 1px 4px #000}
+.scan-x{position:absolute;bottom:28px;left:20px;right:20px;width:auto}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="app.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>Canje de cupones</h1>
+  <div class="card" id="login">
+    <label class="muted">Estación</label>
+    <select id="est"><option value="">Cargando estaciones…</option></select>
+    <label class="muted">PIN de operario</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <label class="muted" style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+      <input id="recordar" type="checkbox" style="width:auto;margin:0"> Recordar en este móvil (solo el móvil de la estación)
+    </label>
+    <button id="btnEntrar" onclick="entrar()">Entrar</button>
+    <p id="loginMsg" class="muted"></p>
+  </div>
+  <div id="app" style="display:none">
+    <div class="card">
+      <div class="muted" id="estTxt" style="font-weight:600"></div>
+      <button id="btnCam" class="cam" type="button" onclick="abrirScan()">📷 Escanear QR del cliente</button>
+      <p class="muted small" id="camMsg" style="margin:6px 0 0"></p>
+      <label class="muted" style="margin-top:12px">O escribe el número del cupón</label>
+      <input id="cod" class="big" inputmode="numeric" autocomplete="off" placeholder="000 000">
+      <button id="btnComp" onclick="comprobar('MANUAL')">Comprobar</button>
+    </div>
+    <div class="card" id="res" style="display:none"></div>
+    <div class="card">
+      <h2>📸 Canje con foto</h2>
+      <p class="muted" style="margin-top:0">¿Mucha cola, sin conexión o no va la cámara? Haz una foto al cupón del cliente (que se vea el QR o el número) y, si puedes, otra al ticket. Dale el descuento y súbelo aquí cuando puedas: se guarda con la fecha y hora de la foto.</p>
+      <input type="file" id="fileIn" accept="image/*" multiple style="font-size:15px">
+      <div id="fotoLista"></div>
+    </div>
+    <button class="sec" onclick="salir()">Cambiar estación / salir</button>
+    <button id="btnInstalar" class="sec" style="display:none;margin-top:10px;background:#257de0">📲 Instalar como app en este móvil</button>
+  </div>
+</div>
+<div id="scan" class="scan" style="display:none">
+  <video id="scanVideo" playsinline muted></video>
+  <div class="scan-marco"></div>
+  <div class="scan-t">Apunta al QR del cupón del cliente</div>
+  <button class="sec scan-x" type="button" onclick="pararScan()">Cancelar</button>
+</div>
+<script>
+var CODIGO_QR = (new URLSearchParams(location.search).get('codigo') || '').replace(/\D/g, '');
+if (CODIGO_QR.length !== 6) CODIGO_QR = '';
+var COMBUSTIBLES = [];
+var PIN = '', EST = '';
+
+// Bloque de venta: combustible (botones), litros e importe
+function bloqueVenta(padre, obligatorio) {
+  var v = { combustible: '' };
+  linea(padre, 'Combustible' + (obligatorio ? '' : ' (si lo sabes)'), 'muted').style.marginTop = '12px';
+  var chips = document.createElement('div'); chips.className = 'chips'; padre.appendChild(chips);
+  COMBUSTIBLES.forEach(function (c) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (/ultimate/i.test(c) ? ' ult' : ''); b.textContent = c;
+    b.onclick = function () { v.combustible = c; Array.prototype.forEach.call(chips.children, function (x) { x.classList.toggle('on', x === b); }); };
+    chips.appendChild(b);
+  });
+  var fila = document.createElement('div'); fila.className = 'fila2'; padre.appendChild(fila);
+  var c1 = document.createElement('div'), c2 = document.createElement('div'); fila.appendChild(c1); fila.appendChild(c2);
+  linea(c1, 'Litros', 'muted');
+  var lit = document.createElement('input'); lit.inputMode = 'decimal'; lit.placeholder = 'Ej. 32,5'; c1.appendChild(lit);
+  linea(c2, 'Importe €', 'muted');
+  var imp = document.createElement('input'); imp.inputMode = 'decimal'; imp.placeholder = 'Ej. 50,00'; c2.appendChild(imp);
+  v.leer = function () { return { combustible: v.combustible, litros: lit.value, importe: imp.value }; };
+  v.campos = [lit, imp];
+  return v;
+}
+var TZ = 'Atlantic/Canary';
+function $(id) { return document.getElementById(id); }
+function linea(padre, texto, clase) { var d = document.createElement('div'); if (clase) d.className = clase; d.textContent = texto; padre.appendChild(d); return d; }
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+function fdt(ms) { return new Date(ms).toLocaleString('es-ES', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+
+var pinGuardado = ls('pin_op');
+if (pinGuardado) { $('pin').value = pinGuardado; $('recordar').checked = true; }
+if (CODIGO_QR) $('cod').value = CODIGO_QR.slice(0, 3) + ' ' + CODIGO_QR.slice(3);
+
+function entrar() {
+  var est = $('est').value, pin = $('pin').value.trim();
+  if (!est) { $('loginMsg').textContent = 'Elige la estación.'; return; }
+  $('btnEntrar').disabled = true; $('loginMsg').textContent = 'Comprobando…';
+  google.script.run
+    .withSuccessHandler(function () {
+      PIN = pin; EST = est;
+      ls('estacion', est);
+      ls('pin_op', $('recordar').checked ? pin : null);
+      $('estTxt').textContent = '⛽ ' + est;
+      $('login').style.display = 'none'; $('app').style.display = 'block';
+      $('btnEntrar').disabled = false; $('loginMsg').textContent = '';
+      if (CODIGO_QR) { comprobar('QR'); CODIGO_QR = ''; }
+    })
+    .withFailureHandler(function (err) { $('btnEntrar').disabled = false; ls('pin_op', null); $('loginMsg').textContent = err.message; })
+    .entrar(pin);
+}
+function salir() { PIN = ''; ls('pin_op', null); $('pin').value = ''; $('recordar').checked = false; $('app').style.display = 'none'; $('login').style.display = 'block'; $('res').style.display = 'none'; }
+
+function comprobar(metodo) {
+  var cod = $('cod').value.replace(/\D/g, '');
+  var res = $('res'); res.innerHTML = ''; res.style.display = 'block'; res.className = 'card';
+  if (cod.length !== 6) { res.className = 'card warn'; linea(res, 'El número del cupón tiene 6 cifras.', 'res-t'); return; }
+  $('btnComp').disabled = true; linea(res, 'Comprobando…', 'muted');
+  google.script.run
+    .withSuccessHandler(function (r) { $('btnComp').disabled = false; pintar(r, cod, metodo); })
+    .withFailureHandler(function (err) { $('btnComp').disabled = false; res.innerHTML = ''; res.className = 'card ko'; linea(res, err.message + ' Si no se arregla, haz una foto al cupón y súbela luego.', 'res-t'); })
+    .comprobar(PIN, cod, EST);
+}
+
+function pintar(r, cod, metodo) {
+  var res = $('res'); res.innerHTML = '';
+  res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (r.estado === 'NO_EXISTE') { res.className = 'card ko'; linea(res, '❌ Código no válido', 'res-t'); linea(res, 'No existe ningún cupón con ese número. Revisa que esté bien escrito.', 'muted'); return; }
+  if (r.estado === 'CANJEADO') { res.className = 'card ko'; linea(res, '❌ Ya canjeado', 'res-t'); linea(res, 'Se usó el ' + r.canje + ' en ' + r.estacion + '.', 'muted'); linea(res, 'Origen: ' + r.colab + ' · escaneado el ' + r.escaneo, 'muted'); return; }
+  if (r.estado === 'CADUCADO') { res.className = 'card warn'; linea(res, '⚠️ Cupón caducado', 'res-t'); linea(res, 'Caducó el ' + r.caduca + '. Origen: ' + r.colab + '.', 'muted'); return; }
+  if (r.estado === 'OTRA_ESTACION') { res.className = 'card warn'; linea(res, '⚠️ No vale en esta estación', 'res-t'); linea(res, 'Este cupón de ' + r.colab + ' solo vale en: ' + r.validoEn + '.', 'muted'); return; }
+  res.className = 'card ok';
+  linea(res, '✅ Cupón válido', 'res-t');
+  linea(res, r.oferta, 'oferta');
+  linea(res, 'Origen: ' + r.colab + ' · escaneado el ' + r.escaneo + ' · caduca el ' + r.caduca, 'muted');
+  var venta = bloqueVenta(res, true);
+  var aviso = linea(res, '', 'muted');
+  var b = document.createElement('button'); b.textContent = 'Canjear ahora'; res.appendChild(b);
+  b.onclick = function () {
+    var d = venta.leer();
+    if (!d.combustible) { aviso.textContent = '⚠️ Marca el combustible.'; return; }
+    if (!d.litros.trim() || !d.importe.trim()) { aviso.textContent = '⚠️ Escribe los litros y el importe del ticket.'; return; }
+    aviso.textContent = '';
+    b.disabled = true;
+    google.script.run
+      .withSuccessHandler(function (x) {
+        res.innerHTML = ''; res.className = 'card ok';
+        linea(res, '✔ Canjeado', 'res-t'); linea(res, 'Aplica: ' + x.oferta, 'oferta');
+        $('cod').value = '';
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      })
+      .withFailureHandler(function (err) { b.disabled = false; res.className = 'card ko'; res.innerHTML = ''; linea(res, err.message, 'res-t'); })
+      .canjear(PIN, cod, EST, venta.leer(), metodo);
+  };
+}
+
+/* ---- Canje con foto ---- */
+$('fileIn').addEventListener('change', function () {
+  Array.prototype.forEach.call(this.files, leerFoto);
+  this.value = '';
+});
+
+function leerFoto(file) {
+  var cont = $('fotoLista');
+  var item = document.createElement('div'); item.className = 'foto-item';
+  var img = document.createElement('img'); item.appendChild(img);
+  var col = document.createElement('div'); col.className = 'fi-c'; item.appendChild(col);
+  cont.insertBefore(item, cont.firstChild);
+  var info = linea(col, 'Leyendo foto…', 'muted');
+  var url = URL.createObjectURL(file);
+  var im = new Image();
+  im.onload = function () {
+    var codigo = '';
+    try {
+      var s = Math.min(1, 1400 / Math.max(im.width, im.height));
+      var cv = document.createElement('canvas'); cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
+      var cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, cv.width, cv.height);
+      if (window.jsQR) {
+        var d = cx.getImageData(0, 0, cv.width, cv.height);
+        var q = jsQR(d.data, cv.width, cv.height, { inversionAttempts: 'attemptBoth' });
+        if (q && q.data) { var m = q.data.match(/codigo=(\d{6})/) || q.data.match(/^(\d{6})$/); if (m) codigo = m[1]; }
+      }
+    } catch (e) {}
+    var s2 = Math.min(1, 1000 / Math.max(im.width, im.height));
+    var c2 = document.createElement('canvas'); c2.width = Math.round(im.width * s2); c2.height = Math.round(im.height * s2);
+    c2.getContext('2d').drawImage(im, 0, 0, c2.width, c2.height);
+    var dataUrl = c2.toDataURL('image/jpeg', 0.75);
+    img.src = dataUrl;
+    URL.revokeObjectURL(url);
+    var fecha = file.lastModified || Date.now();
+    info.textContent = 'Foto del ' + fdt(fecha) + (codigo ? ' · QR leído ✔' : ' · escribe el número que se ve');
+    var inCod = document.createElement('input'); inCod.inputMode = 'numeric'; inCod.placeholder = 'Número del cupón (6 cifras)'; inCod.value = codigo; col.appendChild(inCod);
+    var venta = bloqueVenta(col, false);
+    var b = document.createElement('button'); b.className = 'mini'; b.textContent = 'Registrar canje'; col.appendChild(b);
+    var st = linea(col, '', 'muted');
+    b.onclick = function () {
+      var cod = inCod.value.replace(/\D/g, '');
+      if (cod.length !== 6) { st.textContent = 'El número tiene 6 cifras.'; return; }
+      b.disabled = true; st.textContent = 'Registrando…';
+      google.script.run
+        .withSuccessHandler(function (x) { st.textContent = '✔ Registrado: ' + x.colab + ' · canje del ' + x.fecha; inCod.disabled = true; venta.campos.forEach(function (i) { i.disabled = true; }); b.style.display = 'none'; })
+        .withFailureHandler(function (err) { b.disabled = false; st.textContent = '❌ ' + err.message; })
+        .canjearFoto(PIN, cod, EST, venta.leer(), fecha, dataUrl);
+    };
+  };
+  im.onerror = function () { info.textContent = 'No se pudo abrir esta imagen.'; };
+  im.src = url;
+}
+
+$('cod').addEventListener('keydown', function (e) { if (e.key === 'Enter') comprobar('MANUAL'); });
+$('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') entrar(); });
+// Viene de escanear un QR y el móvil ya recuerda estación y PIN: entra y comprueba solo
+
+/* ---- Estaciones y combustibles (se guardan en el móvil para arrancar rápido) ---- */
+function aplicarConfig(c) {
+  COMBUSTIBLES = c.combustibles || [];
+  var sel = $('est'), prev = sel.value || ls('estacion') || '';
+  sel.innerHTML = '';
+  sel.appendChild(new Option('Elige estación…', ''));
+  (c.estaciones || []).forEach(function (n) { sel.appendChild(new Option(n, n)); });
+  sel.value = prev;
+}
+function cargarConfig(listo) {
+  var c = null;
+  try { c = JSON.parse(ls('cfg') || 'null'); } catch (e) {}
+  if (c) { aplicarConfig(c); listo(); }
+  google.script.run
+    .withSuccessHandler(function (r) { ls('cfg', JSON.stringify(r)); aplicarConfig(r); if (!c) listo(); })
+    .withFailureHandler(function (err) { if (!c) $('loginMsg').textContent = err.message + ' Recarga la página.'; })
+    .configCanje();
+}
+cargarConfig(function () { if (CODIGO_QR && $('est').value && pinGuardado) entrar(); });
+
+/* ---- Escáner de QR con la cámara (móvil o webcam del PC) ---- */
+var stream = null, scanTimer = null, scanCv = document.createElement('canvas'), scanCx = scanCv.getContext('2d', { willReadFrequently: true });
+function abrirScan() {
+  $('camMsg').textContent = '';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('camMsg').textContent = 'Este dispositivo no permite usar la cámara aquí. Escribe el número o usa el canje con foto.'; return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+    .then(function (s) {
+      stream = s; var v = $('scanVideo'); v.srcObject = s; v.play();
+      $('scan').style.display = 'flex'; tick();
+    })
+    .catch(function () { $('camMsg').textContent = 'No se pudo abrir la cámara. Dale permiso de cámara al navegador, o escribe el número.'; });
+}
+function tick() {
+  if (!stream) return;
+  var v = $('scanVideo');
+  if (v.readyState >= 2 && window.jsQR && v.videoWidth) {
+    var s = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+    scanCv.width = Math.round(v.videoWidth * s); scanCv.height = Math.round(v.videoHeight * s);
+    scanCx.drawImage(v, 0, 0, scanCv.width, scanCv.height);
+    var d = scanCx.getImageData(0, 0, scanCv.width, scanCv.height);
+    var q = jsQR(d.data, scanCv.width, scanCv.height, { inversionAttempts: 'dontInvert' });
+    if (q && q.data) {
+      var m = q.data.match(/codigo=(\d{6})/) || q.data.match(/^\s*(\d{6})\s*$/);
+      if (m) {
+        pararScan();
+        if (navigator.vibrate) navigator.vibrate(80);
+        $('cod').value = m[1].slice(0, 3) + ' ' + m[1].slice(3);
+        comprobar('QR');
+        return;
+      }
+    }
+  }
+  scanTimer = setTimeout(tick, 180);
+}
+function pararScan() {
+  if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+  clearTimeout(scanTimer);
+  $('scan').style.display = 'none';
+}
+
+/* ---- Instalar como app (Android / PC) ---- */
+var instalador = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault(); instalador = e; $('btnInstalar').style.display = 'block';
+});
+$('btnInstalar').onclick = function () {
+  if (!instalador) return;
+  instalador.prompt();
+  instalador.userChoice.then(function () { instalador = null; $('btnInstalar').style.display = 'none'; });
+};
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+</script>
+</body>
+</html>
