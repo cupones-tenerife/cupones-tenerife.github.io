@@ -39,6 +39,8 @@
 .tip{margin-top:8px;color:#5d6b5d;font-size:13px}
 .guardar{margin-top:16px;background:linear-gradient(135deg,#0a7d12,#2fa83a);box-shadow:0 4px 14px rgba(10,125,18,.3)}
 .whats{margin-top:10px;background:#fff;color:#128c4a;border:2px solid #25d366}
+.recordar{margin-top:10px;background:#fff;color:#1c2a1c;border:2px solid #d5dcd5}
+.pill-cad.urgente{background:#ffe3df;color:#a3200f}
 .sec-t{font-size:17px;margin:22px 4px 10px;font-weight:700}
 .est{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;text-decoration:none;color:#1c2a1c;box-shadow:0 2px 10px rgba(0,0,0,.05);border:1px solid #e6ece6}
 .est:active{transform:scale(.99)}
@@ -87,6 +89,7 @@
     <div class="paso" id="paso" style="display:none">Enséñalo en caja al pagar. Es personal y de un solo uso.</div>
     <button id="btnGuardar" class="guardar" style="display:none" onclick="guardarImagen()">📲 Guardar cupón en mi galería</button>
     <a id="btnWhats" class="btn whats" style="display:none" target="_blank" rel="noopener">💬 Enviármelo por WhatsApp</a>
+    <button id="btnRecordar" class="btn recordar" style="display:none">📅 Recuérdamelo antes de que caduque</button>
     <div class="tip" id="tip" style="display:none">Guárdalo en tus fotos o en tu WhatsApp y enséñalo en caja cuando vengas.</div>
   </div>
   <div class="sec-t" id="tituloEst"></div>
@@ -148,7 +151,11 @@ function mostrarCupon(r) {
       $('estado').textContent = 'Tu cupón';
       try { var q = qrcode(0, 'M'); q.addData(r.qr); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) {}
       $('codigo').textContent = r.codigo.slice(0, 3) + ' ' + r.codigo.slice(3);
-      $('caduca').textContent = 'Válido hasta el ' + r.caduca; $('caduca').style.display = 'inline-block';
+      var quedan = diasQuedan(r.caduca);
+      $('caduca').textContent = (quedan == null ? '' : (quedan <= 1 ? '⏰ ¡Último día! · ' : (quedan <= 3 ? '⏰ Te quedan ' + quedan + ' días · ' : 'Te quedan ' + quedan + ' días · '))) + 'Válido hasta el ' + r.caduca;
+      $('caduca').className = 'pill-cad' + (quedan != null && quedan <= 3 ? ' urgente' : '');
+      $('caduca').style.display = 'inline-block';
+      if (quedan != null && quedan > 1) { $('btnRecordar').style.display = 'block'; $('btnRecordar').onclick = function () { recordatorio(r); }; }
       $('paso').style.display = 'block'; $('tip').style.display = 'block';
       CUPON = r; $('btnGuardar').style.display = 'block';
       var ests = (DATOS.estaciones || []).map(function (e) { return e.n; }).join(', ');
@@ -159,6 +166,31 @@ function mostrarCupon(r) {
         'Ver mi cupón con el QR: ' + r.ver;
       $('btnWhats').href = 'https://wa.me/?text=' + encodeURIComponent(t);
       $('btnWhats').style.display = 'block';
+}
+function fechaDe(txt) { var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(txt || '')); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
+function diasQuedan(txt) {
+  var f = fechaDe(txt); if (!f) return null;
+  var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  return Math.max(1, Math.round((f - hoy) / 86400000) + 1);
+}
+function ymd(d) { return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
+// Recordatorio: 2 días antes de caducar (o mañana si queda menos)
+function recordatorio(r) {
+  var fin = fechaDe(r.caduca), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  var dia = new Date(fin.getTime() - 2 * 86400000); if (dia <= hoy) dia = new Date(hoy.getTime() + 86400000);
+  var sig = new Date(dia.getTime() + 86400000);
+  var titulo = '⛽ Usar mi descuento BP (' + DATOS.nombre + ')';
+  var ests = (DATOS.estaciones || []).map(function (e) { return e.n; }).join(', ');
+  var desc = DATOS.oferta + '. Cupón ' + r.codigo + ', válido hasta el ' + r.caduca + '. Enséñalo en caja en: ' + ests + '. Ver cupón: ' + r.ver;
+  if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {
+    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cupones BP//ES', 'BEGIN:VEVENT', 'UID:' + r.codigo + '@cupones-tenerife',
+      'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'DTSTART;VALUE=DATE:' + ymd(dia), 'DTEND;VALUE=DATE:' + ymd(sig),
+      'SUMMARY:' + titulo, 'DESCRIPTION:' + desc.replace(/[,;]/g, '\\$&'), 'BEGIN:VALARM', 'TRIGGER:PT10H', 'ACTION:DISPLAY', 'DESCRIPTION:' + titulo, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    var a = document.createElement('a'); a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); a.download = 'recordatorio-cupon-BP.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+  } else {
+    window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(titulo) + '&dates=' + ymd(dia) + '/' + ymd(sig) + '&details=' + encodeURIComponent(desc), '_blank', 'noopener');
+  }
 }
 function nodo(tag, texto, clase) { var e = document.createElement(tag); if (texto != null) e.textContent = texto; if (clase) e.className = clase; return e; }
 function esHex(c) { return /^#[0-9a-fA-F]{6}$/.test(String(c || '')); }
