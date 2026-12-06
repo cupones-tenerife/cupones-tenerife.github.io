@@ -180,7 +180,7 @@ function fechaDe(txt) { var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(txt ||
 function diasQuedan(txt) {
   var f = fechaDe(txt); if (!f) return null;
   var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-  return Math.max(1, Math.round((f - hoy) / 86400000) + 1);
+  return Math.max(1, Math.round((f - hoy) / 86400000));
 }
 function ymd(d) { return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
 // Recordatorio: 2 días antes de caducar (o mañana si queda menos)
