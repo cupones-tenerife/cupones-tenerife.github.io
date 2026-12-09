@@ -235,7 +235,7 @@ function cargarConfig(listo) {
     .withFailureHandler(function (err) { if (!c) $('loginMsg').textContent = err.message + ' Recarga la página.'; })
     .configCanje();
 }
-cargarConfig(function () { if (CODIGO_QR && $('est').value && pinGuardado) entrar(); });
+cargarConfig(function () { if ($('est').value && pinGuardado) entrar(); });
 
 /* ---- Escáner de QR con la cámara (móvil o webcam del PC) ---- */
 var stream = null, scanTimer = null, scanCv = document.createElement('canvas'), scanCx = scanCv.getContext('2d', { willReadFrequently: true });

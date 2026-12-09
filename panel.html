@@ -39,7 +39,9 @@
       <button class="tab on" data-t="resumen">📊 Resumen</button>
       <button class="tab" data-t="historial">🧾 Historial</button>
       <button class="tab" data-t="carteles">🔳 Carteles QR</button>
+      <button class="tab" data-t="canjear">📷 Canjear cupón</button>
       <button class="tab" onclick="cargar()" style="margin-left:auto">↻ Actualizar</button>
+      <button class="tab" onclick="salirPanel()" title="Cerrar sesión y olvidar el PIN en este dispositivo">⏏ Salir</button>
     </div>
     <div class="acciones">
       <button onclick="descargarExcel()">⬇ Descargar Excel</button>
@@ -59,7 +61,7 @@
       <div class="card">
         <h2>¿Qué te trae cada colaboración?</h2>
         <div class="tbl"><table id="ranking"></table></div>
-        <p class="muted small" style="margin-bottom:0">Conversión = clientes que llegaron a canjear a la BP ÷ clientes que sacaron cupón en el comercio. 🟢 40 % o más (objetivo del piloto) · 🟡 20–40 % · 🔴 menos del 20 %.</p>
+        <p class="muted small" style="margin-bottom:0"><b>Veces escaneado</b> = todas las veces que se escaneó el QR del comercio (si alguien lo escanea dos veces con el mismo móvil, cuenta dos). <b>Personas con cupón</b> = cupones distintos, es decir, móviles distintos. Conversión = clientes que llegaron a canjear a la BP ÷ clientes que sacaron cupón en el comercio. 🟢 40 % o más (objetivo del piloto) · 🟡 20–40 % · 🔴 menos del 20 %.</p>
       </div>
       <div class="charts">
         <div class="card"><h2>Tendencia semanal</h2><p class="muted small" style="margin-top:-6px">Cupones sacados en el comercio vs. canjes en la BP (semana que empieza el lunes indicado)</p><div class="chartbox"><canvas id="chSemana"></canvas></div></div>
@@ -83,6 +85,10 @@
       </div>
     </div>
 
+    <div id="t-canjear" style="display:none">
+      <p class="muted small">Registra aquí un canje igual que en la caja: escanea el QR del cliente o teclea los 6 números. La primera vez elige la estación.</p>
+      <iframe id="frCanje" title="Canjear cupón" allow="camera" style="width:100%;height:1100px;border:0;border-radius:16px;background:#fff"></iframe>
+    </div>
     <div id="t-carteles" style="display:none">
       <p class="muted">Cada comercio tiene su QR. Mantén pulsado (o clic derecho) sobre el QR para guardarlo e imprimirlo en el cartel.</p>
       <div class="grid" id="carteles"></div>
@@ -107,7 +113,11 @@ function isoDia(ms) { var d = new Date(ms); return d.getFullYear() + '-' + Strin
 document.querySelectorAll('.tab[data-t]').forEach(function (b) {
   b.onclick = function () {
     document.querySelectorAll('.tab[data-t]').forEach(function (x) { x.classList.toggle('on', x === b); });
-    ['resumen', 'historial', 'carteles'].forEach(function (t) { $('t-' + t).style.display = (t === b.dataset.t) ? 'block' : 'none'; });
+    ['resumen', 'historial', 'carteles', 'canjear'].forEach(function (t) { $('t-' + t).style.display = (t === b.dataset.t) ? 'block' : 'none'; });
+    var vistaDatos = b.dataset.t !== 'canjear';
+    document.querySelector('.acciones').style.display = vistaDatos ? '' : 'none';
+    document.querySelector('.filtros').style.display = vistaDatos ? '' : 'none';
+    if (b.dataset.t === 'canjear') abrirCanje();
   };
 });
 ['fDesde', 'fHasta', 'fColab', 'hEstado'].forEach(function (id) { $(id).addEventListener('change', pintarTodo); });
@@ -120,13 +130,23 @@ function cargar() {
   google.script.run
     .withSuccessHandler(function (d) {
       $('btnEntrar').disabled = false; $('msg').textContent = '';
-      D = d; prepararDatos();
+      D = d; prepararDatos(); lsP('pin_admin', PIN);
       $('login').style.display = 'none'; $('app').style.display = 'block';
       pintarTodo(); pintarCarteles();
     })
-    .withFailureHandler(function (err) { PIN = ''; $('btnEntrar').disabled = false; $('msg').textContent = err.message; $('login').style.display = 'block'; $('app').style.display = 'none'; })
+    .withFailureHandler(function (err) { PIN = ''; lsP('pin_admin', null); $('btnEntrar').disabled = false; $('msg').textContent = err.message; $('login').style.display = 'block'; $('app').style.display = 'none'; })
     .datosPanel(PIN);
 }
+
+function lsP(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+function salirPanel() { lsP('pin_admin', null); PIN = ''; D = null; $('pin').value = ''; $('app').style.display = 'none'; $('login').style.display = 'block'; }
+function abrirCanje() {
+  var f = $('frCanje');
+  if (f.getAttribute('src')) return;
+  if (!lsP('pin_op')) lsP('pin_op', PIN);
+  f.setAttribute('src', 'canje.html?embed=1');
+}
+(function () { var g = lsP('pin_admin'); if (g) { PIN = g; $('pin').value = g; setTimeout(cargar, 0); } })();
 
 function prepararDatos() {
   D.nombre = {}; D.colab = {}; D.colabs.forEach(function (c) { D.nombre[c.id] = c.nombre; D.colab[c.id] = c; });
@@ -201,7 +221,7 @@ function pintarResumen() {
   // Ranking
   var tb = $('ranking'); tb.innerHTML = '';
   var h = el('tr');
-  [['Comercio', ''], ['Escaneos', 'n'], ['Clientes', 'n'], ['Canjes BP', 'n'], ['Conversión', 'n'], ['Litros', 'n'], ['€ carburante', 'n'], ['Ultimate', 'n'], ['Días medios', 'n'], ['Último escaneo', ''], ['Último canje', ''], ['Estado', '']]
+  [['Comercio', ''], ['Veces escaneado', 'n'], ['Personas con cupón', 'n'], ['Canjes BP', 'n'], ['Conversión', 'n'], ['Litros', 'n'], ['€ carburante', 'n'], ['Ultimate', 'n'], ['Días medios', 'n'], ['Último escaneo', ''], ['Último canje', ''], ['Estado', '']]
     .forEach(function (x) { h.appendChild(el('th', x[0], x[1])); });
   tb.appendChild(h);
   var filas = D.colabs.map(function (c) { var s = statsDe(c.id, L); s.c = c; return s; })
