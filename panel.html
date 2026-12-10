@@ -44,7 +44,7 @@
       <button class="tab" data-t="historial">🧾 Historial</button>
       <button class="tab" data-t="carteles">🔳 Carteles QR</button>
       <button class="tab" data-t="canjear">📷 Canjear cupón</button>
-      <button class="tab" onclick="cargar()" style="margin-left:auto">↻ Actualizar</button>
+      <button class="tab" id="btnAct" onclick="cargar()" style="margin-left:auto">↻ Actualizar</button>
       <button class="tab" onclick="salirPanel()" title="Cerrar sesión y olvidar el PIN en este dispositivo">⏏ Salir</button>
     </div>
     <div class="acciones">
@@ -136,11 +136,21 @@ function cargar() {
       $('btnEntrar').disabled = false; $('msg').textContent = '';
       D = d; prepararDatos(); lsP('pin_admin', PIN);
       $('login').style.display = 'none'; $('app').style.display = 'block';
-      pintarTodo(); pintarCarteles();
+      pintarTodo(); pintarCarteles(); marcaHora();
     })
     .withFailureHandler(function (err) { PIN = ''; lsP('pin_admin', null); $('btnEntrar').disabled = false; $('msg').textContent = err.message; $('login').style.display = 'block'; $('app').style.display = 'none'; })
     .datosPanel(PIN);
 }
+
+function marcaHora() { var d = new Date(); var b = $('btnAct'); if (b) b.textContent = '↻ Actualizado ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+// Refresco automático: al volver a la app y cada 2 minutos si está abierta. Si falla la conexión, no cierra la sesión.
+function refrescar() {
+  if (!PIN || !D || document.hidden) return;
+  google.script.run.withSuccessHandler(function (d) { D = d; prepararDatos(); pintarTodo(); pintarCarteles(); marcaHora(); })
+    .withFailureHandler(function () {}).datosPanel(PIN);
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) refrescar(); });
+setInterval(refrescar, 120000);
 
 function lsP(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
 function salirPanel() { lsP('pin_admin', null); PIN = ''; D = null; $('pin').value = ''; $('app').style.display = 'none'; $('login').style.display = 'block'; }
