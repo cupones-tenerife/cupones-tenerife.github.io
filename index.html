@@ -162,7 +162,9 @@ function confeti() {
 var MAS_INFO_URL = 'https://cuadrante-horarios.vercel.app/info-bp';
 function mostrarMasInfo() {
   var a = $('masInfo'); if (!a) return;
-  a.href = MAS_INFO_URL + '?origen=' + encodeURIComponent(ID) + (LANG !== 'es' ? '&lang=' + LANG : '');
+  // La estación del comercio (la primera, si hay varias): así la solicitud de tarjeta llega a esa estación.
+  var est = (DATOS.estaciones && DATOS.estaciones[0] && DATOS.estaciones[0].n) || '';
+  a.href = MAS_INFO_URL + '?origen=' + encodeURIComponent(ID) + (est ? '&estacion=' + encodeURIComponent(est) : '') + (LANG !== 'es' ? '&lang=' + LANG : '');
   a.style.display = 'flex';
 }
 function mostrarCupon(r) {
