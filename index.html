@@ -70,6 +70,7 @@
 .masinfo{display:none;align-items:center;gap:12px;margin-top:14px;text-decoration:none;color:#1c2a1c;border:2px solid #cfe8cf}.masinfo .mi-ico{font-size:26px;flex:none}.masinfo .mi-tx{flex:1;min-width:0}.masinfo .mi-tx b{display:block;font-size:16px}.masinfo .mi-tx span{display:block;font-size:13px;color:#5d6b5d;margin-top:2px;line-height:1.35}.masinfo .mi-go{flex:none;font-size:22px;color:#0a7d12;font-weight:700}
 .ocultar{display:none;margin:14px 0 0;background:#1c2a1c;color:#fff;font-size:19px;font-weight:800;padding:16px;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .ocultar.ver{background:#fff;color:#1c2a1c;border:2px solid #1c2a1c;font-size:16px;padding:12px}
+.aviso-bp{display:none;margin:12px auto 0;background:#e9f6e6;color:#0a5c10;border:2px solid #bfe3ba;border-radius:14px;padding:10px 12px;font-size:15px;font-weight:700;line-height:1.35}
 .h-d{display:none;font-size:19px;font-weight:700;line-height:1.35;margin-top:6px}
 body.oculto .logo,body.oculto .h-s,body.oculto .h-n,body.oculto .h-p,body.oculto .alianza,body.oculto .gracias,body.oculto #partner,body.oculto #pie{display:none}
 body.oculto .h-d{display:block}
@@ -92,6 +93,8 @@ body.oculto .h-d{display:block}
     <button id="btnOcultar" class="ocultar" onclick="alternarOculto()"></button>
     <div class="gracias" id="gracias"></div>
     <div class="oferta" id="oferta"></div>
+    <!-- Aviso de la estación (columna «Aviso en el cupón» de Colaboraciones). Se ve también con el nombre oculto. -->
+    <div class="aviso-bp" id="avisoBP"></div>
     <div id="estado" class="muted" style="margin-top:8px" data-t="prepcup">Preparando tu cupón…</div>
     <div id="qr" class="qrbig"></div>
     <div id="codigo" class="code"></div>
@@ -279,6 +282,7 @@ function pintarComercio(p) {
   $('alianza').textContent = '🤝 ' + p.nombre + ' × Estaciones BP';
   $('gracias').textContent = T('porser', p.nombre);
   $('oferta').textContent = ofertaT(p.oferta);
+  var av = String(p.aviso || '').trim(); $('avisoBP').textContent = av; $('avisoBP').style.display = av ? 'block' : 'none';
   var ests = p.estaciones || [];
   $('tituloEst').textContent = '📍 ' + (ests.length > 1 ? T('estN', ests.length) : T('est1')).replace(/^📍 /, '');
   var cont = $('estaciones'); cont.innerHTML = '';
