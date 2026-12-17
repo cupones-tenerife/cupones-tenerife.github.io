@@ -203,6 +203,8 @@ function statsDe(id, L) {
   var litUlt = canj.reduce(function (s, c) { return s + (/ultimate/i.test(c.comb) ? c.lit : 0); }, 0);
   var desc = canj.reduce(function (s, c) { var co = D.colab[c.id] || {}; return s + (c.lit || 0) * ((/ultimate/i.test(c.comb) ? co.ctsU : co.ctsN) || 0) / 100; }, 0);
   return {
+    pendVig: cs.filter(function (c) { return c.estado === 'PENDIENTE'; }).length,
+    caducados: cs.filter(function (c) { return c.estado === 'CADUCADO'; }).length,
     escaneos: esc, cupones: cs.length, canjes: canj.length, conv: pct(canj.length, cs.length),
     litros: litros, litUlt: litUlt, pctUlt: pct(litUlt, litros), porComb: porComb,
     importe: canj.reduce(function (s, c) { return s + (c.imp || 0); }, 0), desc: desc,
@@ -222,6 +224,7 @@ function pintarResumen() {
   var t = statsDe(idSel, L);
   var k = $('kpis'); k.innerHTML = '';
   [[num(t.cupones), 'clientes sacaron cupón en el comercio'], [num(t.canjes), 'vinieron a repostar a la BP'],
+   [num(t.pendVig), 'cupones por venir (aún en plazo) · ' + num(t.caducados) + ' caducaron sin usar'],
    [t.conv + ' %', 'conversión · objetivo ' + OBJETIVO + ' %', t.cupones ? (t.conv >= OBJETIVO ? 'ok' : 'mal') : '', true],
    [num(Math.round(t.litros)) + ' L', 'litros vendidos con cupón'],
    [num(Math.round(t.importe)) + ' €', 'facturado en carburante'],
@@ -235,7 +238,7 @@ function pintarResumen() {
   // Ranking
   var tb = $('ranking'); tb.innerHTML = '';
   var h = el('tr');
-  [['Comercio', ''], ['Veces escaneado', 'n'], ['Personas con cupón', 'n'], ['Canjes BP', 'n'], ['Conversión', 'n'], ['Litros', 'n'], ['€ carburante', 'n'], ['Ultimate', 'n'], ['Días medios', 'n'], ['Último escaneo', ''], ['Último canje', ''], ['Estado', '']]
+  [['Comercio', ''], ['Veces escaneado', 'n'], ['Personas con cupón', 'n'], ['Canjes BP', 'n'], ['Por venir (en plazo)', 'n'], ['Caducados sin usar', 'n'], ['Conversión', 'n'], ['Litros', 'n'], ['€ carburante', 'n'], ['Ultimate', 'n'], ['Días medios', 'n'], ['Último escaneo', ''], ['Último canje', ''], ['Estado', ''], ['Al comercio', '']]
     .forEach(function (x) { h.appendChild(el('th', x[0], x[1])); });
   tb.appendChild(h);
   var filas = D.colabs.map(function (c) { var s = statsDe(c.id, L); s.c = c; return s; })
@@ -244,7 +247,9 @@ function pintarResumen() {
     var tr = el('tr');
     tr.appendChild(el('td', s.c.nombre + (s.c.activa ? '' : ' (pausada)')));
     tr.appendChild(el('td', num(s.escaneos), 'n')); tr.appendChild(el('td', num(s.cupones), 'n'));
-    tr.appendChild(el('td', num(s.canjes), 'n')); tr.appendChild(el('td', s.conv + ' %', 'n'));
+    tr.appendChild(el('td', num(s.canjes), 'n'));
+    tr.appendChild(el('td', num(s.pendVig), 'n')); tr.appendChild(el('td', num(s.caducados), 'n'));
+    tr.appendChild(el('td', s.conv + ' %', 'n'));
     tr.appendChild(el('td', s.litros ? num(Math.round(s.litros)) + ' L' : '—', 'n'));
     tr.appendChild(el('td', s.importe ? num(Math.round(s.importe)) + ' €' : '—', 'n'));
     tr.appendChild(el('td', s.litUlt ? num(Math.round(s.litUlt)) + ' L (' + s.pctUlt + ' %)' : '—', 'n'));
@@ -252,9 +257,12 @@ function pintarResumen() {
     tr.appendChild(el('td', s.ultEsc ? fd(s.ultEsc) : '—'));
     tr.appendChild(el('td', s.ultCanje ? fd(s.ultCanje) : 'ninguno'));
     tr.appendChild(el('td', semaforo(s)));
+    var tdW = el('td'); var bw = el('button', '📤 Resumen', 'mini'); bw.title = 'Enviar al comercio por WhatsApp el resumen del periodo elegido arriba';
+    bw.onclick = (function (st) { return function () { window.open('https://wa.me/?text=' + encodeURIComponent(textoComercio(st, L)), '_blank'); }; })(s);
+    tdW.appendChild(bw); tr.appendChild(tdW);
     tb.appendChild(tr);
   });
-  if (!filas.length) { var tr0 = el('tr'); var td0 = el('td', 'Añade colaboraciones en la hoja «Colaboraciones».'); td0.colSpan = 12; tr0.appendChild(td0); tb.appendChild(tr0); }
+  if (!filas.length) { var tr0 = el('tr'); var td0 = el('td', 'Añade colaboraciones en la hoja «Colaboraciones».'); td0.colSpan = 15; tr0.appendChild(td0); tb.appendChild(tr0); }
 
   pintarGraficos(idSel, L);
   $('txtResumen').value = textoResumen(filas, L);
@@ -323,6 +331,20 @@ function pintarGraficos(idSel, L) {
   });
 }
 
+// Resumen para enviar al propio comercio (WhatsApp). Solo cifras de su colaboración; nada de otros comercios.
+function periodoTxt(L) {
+  var hasta = isFinite(L.b) ? fd(Math.min(L.b - DIA, D.ahora)) : fd(D.ahora);
+  return isFinite(L.a) ? 'del ' + fd(L.a) + ' al ' + hasta : 'hasta el ' + hasta;
+}
+function textoComercio(s, L) {
+  var lin = ['¡Hola! 👋 Os paso el resumen de nuestra colaboración con las Estaciones BP (' + periodoTxt(L) + '):', ''];
+  lin.push('📲 ' + num(s.cupones) + (s.cupones === 1 ? ' cliente vuestro sacó' : ' clientes vuestros sacaron') + ' su cupón de descuento.');
+  lin.push('⛽ ' + num(s.canjes) + (s.canjes === 1 ? ' vino' : ' vinieron') + ' a repostar con él' + (s.litros ? ' (' + num(Math.round(s.litros)) + ' litros en total)' : '') + '.');
+  if (s.pendVig) lin.push('⏳ ' + num(s.pendVig) + ' todavía ' + (s.pendVig === 1 ? 'tiene' : 'tienen') + ' el cupón en plazo para usarlo.');
+  if (s.desc >= 1) lin.push('💶 Entre todos se han ahorrado unos ' + num(Math.round(s.desc)) + ' € en combustible gracias a vosotros.');
+  lin.push('', '¡Gracias por recomendarnos! Si necesitáis más carteles o cualquier cosa, decídnoslo. 😊', 'Abigaíl · Estaciones BP');
+  return lin.join('\n');
+}
 function textoResumen(filas, L) {
   var desde = isFinite(L.a) ? fd(L.a) : (filas.length ? fd(D.cup.reduce(function (m, c) { return Math.min(m, c.esc || Infinity); }, Infinity)) : '');
   var hasta = isFinite(L.b) ? fd(L.b - DIA) : fd(D.ahora);

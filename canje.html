@@ -89,6 +89,19 @@ function bloqueVenta(padre, obligatorio) {
   return v;
 }
 var TZ = 'Atlantic/Canary';
+// Aviso de litros altos (17/12/2026): por encima de 100 L pide confirmar con un segundo toque.
+// Evita errores de tecleo como 251 en vez de 25,1. El tope duro (400 L) sigue en el servidor.
+var LITROS_AVISO = 100;
+function litrosNum(t) { var n = Number(String(t || '').replace(',', '.').trim()); return isFinite(n) ? n : 0; }
+function litrosRaros(boton, aviso, litros) {
+  var n = litrosNum(litros);
+  if (n <= LITROS_AVISO) { boton.dataset.okLitros = ''; return false; }
+  if (boton.dataset.okLitros === String(n)) return false;
+  boton.dataset.okLitros = String(n);
+  aviso.textContent = '⚠️ ¿Seguro que son ' + String(n).replace('.', ',') + ' litros? Es mucho para un coche. Revisa el ticket y, si está bien, pulsa otra vez.';
+  aviso.style.color = '#b45309'; aviso.style.fontWeight = '700';
+  return true;
+}
 function $(id) { return document.getElementById(id); }
 function linea(padre, texto, clase) { var d = document.createElement('div'); if (clase) d.className = clase; d.textContent = texto; padre.appendChild(d); return d; }
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -146,7 +159,8 @@ function pintar(r, cod, metodo) {
     var d = venta.leer();
     if (!d.combustible) { aviso.textContent = '⚠️ Marca el combustible.'; return; }
     if (!d.litros.trim() || !d.importe.trim()) { aviso.textContent = '⚠️ Escribe los litros y el importe del ticket.'; return; }
-    aviso.textContent = '';
+    if (litrosRaros(b, aviso, d.litros)) return;
+    aviso.textContent = ''; aviso.style.color = ''; aviso.style.fontWeight = '';
     b.disabled = true;
     google.script.run
       .withSuccessHandler(function (x) {
@@ -202,6 +216,8 @@ function leerFoto(file) {
     b.onclick = function () {
       var cod = inCod.value.replace(/\D/g, '');
       if (cod.length !== 6) { st.textContent = 'El número tiene 6 cifras.'; return; }
+      if (litrosRaros(b, st, venta.leer().litros)) return;
+      st.style.color = ''; st.style.fontWeight = '';
       b.disabled = true; st.textContent = 'Registrando…';
       google.script.run
         .withSuccessHandler(function (x) { st.textContent = '✔ Registrado: ' + x.colab + ' · canje del ' + x.fecha; inCod.disabled = true; venta.campos.forEach(function (i) { i.disabled = true; }); b.style.display = 'none'; })
