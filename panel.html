@@ -21,10 +21,6 @@
 .acciones .b2{background:#fff;color:#0a7d12;border:2px solid #0a7d12}
 .kpi.ok b{color:#0a7d12}.kpi.mal b{color:#b8860b}
 .objetivo{height:8px;background:#edf1ed;border-radius:99px;margin-top:8px;overflow:hidden}.objetivo i{display:block;height:100%;background:#0a7d12;border-radius:99px}
-.total{background:#0a7d12;color:#fff}.total h2{color:#fff;margin:0}.total .per{margin:2px 0 14px;font-size:14px;opacity:.92}
-.total .gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px 18px}
-.total .gr b{display:block;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}.total .gr .s b{font-size:21px}.total .gr span{font-size:13px;opacity:.92}
-.total .aviso{margin:14px 0 0;font-size:13px}
 tr.suma td{font-weight:700;border-top:2px solid #0a7d12}
 #informe{display:none}
 @media print{body>*:not(#informe){display:none!important}#informe{display:block!important;font-family:Arial,sans-serif;color:#1c2a1c;padding:10mm}
@@ -32,11 +28,42 @@ tr.suma td{font-weight:700;border-top:2px solid #0a7d12}
 #informe .k{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin-bottom:6mm}#informe .k div{border:1px solid #d5dcd5;border-radius:3mm;padding:3mm}#informe .k b{display:block;font-size:18pt}#informe .k span{font-size:9pt;color:#5d6b5d}
 #informe table{width:100%;border-collapse:collapse;font-size:10pt}#informe th{background:#eef6ee;text-align:left}#informe th,#informe td{padding:2mm;border-bottom:1px solid #e1e7e1}#informe td.n,#informe th.n{text-align:right}
 #informe ul{font-size:11pt;line-height:1.5}@page{size:A4;margin:8mm}}
+
+/* Panel 22/12/2026 */
+h1 small{display:block;font-size:14px;font-weight:400;color:#5d6b5d;margin-top:2px}
+.acciones button{flex:0 1 auto;padding:9px 14px;font-size:14px;background:#fff;color:#0a7d12;border:1px solid #b9cdb9}
+.totales{background:#0a5c10;color:#fff;border-radius:18px;padding:20px;margin-bottom:16px}
+.totales h2{margin:0 0 12px}
+.tot-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tot-g b{display:block;font-size:clamp(28px,4vw,44px);line-height:1.05;font-variant-numeric:tabular-nums}
+.tot-g span{font-size:14px}
+.tot-s{display:flex;flex-wrap:wrap;gap:6px 22px;border-top:1px solid rgba(255,255,255,.3);margin-top:16px;padding-top:12px;font-size:14px}
+.ley{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:#3d4a3d;margin-bottom:8px}
+.ley i,.ley u{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.vis{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) repeat(6,auto);column-gap:18px;align-items:center;font-size:14px}
+.vis>.f{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center;padding:9px 0;border-top:1px solid #e6ece6}
+.vis>.cab{border:0;color:#5d6b5d;font-size:12px;padding:0 0 6px}
+.vis .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vis .nom{font-weight:600;overflow-wrap:anywhere}.vis .nom small{display:block;font-weight:400;color:#5d6b5d}
+.vis .sum{border-top:2px solid #1c2a1c;font-weight:800;font-size:15px}
+.pista{position:relative;height:20px}
+.pista i,.pista u{position:absolute;left:0;top:0;height:20px;border-radius:0 4px 4px 0}
+.pista i,.ley i{background:#b7cfee}.pista u,.ley u{background:#1f5fb8}
+.vis [data-l]::before{content:none}
+.gh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;align-items:center;font-size:14px}
+.gh div{height:18px}.gh div i{display:block;height:18px;background:#1f5fb8;border-radius:0 4px 4px 0}.gh b{font-variant-numeric:tabular-nums;text-align:right}
+.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}.charts .ancho{grid-column:1/-1}
+details.card summary{font-weight:700;cursor:pointer}details.card[open] summary{margin-bottom:12px}
+#ranking tr.sum td{border-top:2px solid #1c2a1c;font-weight:800}
+body.lectura .solo-gestora{display:none!important}
+@media(max-width:760px){.tot-g{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vis{display:block}.vis>.f:not(.cab)>div:empty{display:none}.vis>.f{display:flex;flex-wrap:wrap;gap:4px 14px;padding:12px 0}.vis>.f.cab{display:none}.vis .nom,.vis .pista{flex:0 0 100%}
+.vis [data-l]::before{content:attr(data-l) " ";font-weight:400;color:#5d6b5d}.vis .n{font-weight:600}}
 </style>
 </head>
 <body>
 <div class="wrap wide">
-  <h1>Colaboraciones · trazabilidad</h1>
+  <h1>Colaboraciones con comercios<small>Clientes que nos envían los comercios de la zona con su cupón QR</small></h1>
   <div class="card" id="login" style="max-width:420px">
     <label class="muted">PIN del panel</label>
     <input id="pin" type="password" inputmode="numeric" autocomplete="off">
@@ -48,14 +75,14 @@ tr.suma td{font-weight:700;border-top:2px solid #0a7d12}
       <button class="tab on" data-t="resumen">📊 Resumen</button>
       <button class="tab" data-t="historial">🧾 Historial</button>
       <button class="tab" data-t="carteles">🔳 Carteles QR</button>
-      <button class="tab" data-t="canjear">📷 Canjear cupón</button>
+      <button class="tab solo-gestora" data-t="canjear" id="tabCanjear">📷 Canjear cupón</button>
       <button class="tab" id="btnAct" onclick="cargar()" style="margin-left:auto">↻ Actualizar</button>
       <button class="tab" onclick="salirPanel()" title="Cerrar sesión y olvidar el PIN en este dispositivo">⏏ Salir</button>
     </div>
     <div class="acciones">
       <button onclick="descargarExcel()">⬇ Descargar Excel</button>
-      <button class="b2" onclick="informeNuria()">📄 Informe para Nuria (PDF)</button>
-      <button class="b2" onclick="informeComercio()">📲 Informe para el comercio</button>
+      <button class="b2" onclick="informeNuria()">📄 Informe PDF</button>
+      <button class="b2 solo-gestora" onclick="informeComercio()">📲 Informe para el comercio</button>
     </div>
     <p id="accMsg" class="muted" style="display:none;margin:-6px 0 12px;font-weight:600;color:#a3200f"></p>
     <div class="card filtros">
@@ -66,32 +93,31 @@ tr.suma td{font-weight:700;border-top:2px solid #0a7d12}
     </div>
 
     <div id="t-resumen">
-      <div class="card total">
-        <h2>Total que han traído las colaboraciones</h2>
-        <p class="per" id="totPer"></p>
-        <div class="gr" id="totGr"></div>
-        <p class="aviso" id="totAviso"></p>
+      <section class="totales" id="kpis"></section>
+      <div class="card">
+        <h2>Todas las colaboraciones</h2>
+        <div class="ley"><span><i></i>Clientes que sacaron cupón</span><span><u></u>De ellos, los que ya repostaron</span></div>
+        <div class="vis" id="vistazo"></div>
       </div>
       <div class="card">
         <h2>Mes a mes</h2>
         <div class="tbl"><table id="meses"></table></div>
-        <p class="muted small" style="margin-bottom:0">Cada repostaje cuenta en el mes en que se canjeó el cupón en la BP. El total y esta tabla suman siempre todo, aunque cambies los filtros de arriba; lo de debajo sí sigue los filtros.</p>
-      </div>
-      <div class="kpis" id="kpis"></div>
-      <div class="card">
-        <h2>¿Qué te trae cada colaboración?</h2>
-        <div class="tbl"><table id="ranking"></table></div>
-        <p class="muted small" style="margin-bottom:0"><b>Veces escaneado</b> = todas las veces que se escaneó el QR del comercio (si alguien lo escanea dos veces con el mismo móvil, cuenta dos). <b>Personas con cupón</b> = cupones distintos, es decir, móviles distintos. Conversión = clientes que llegaron a canjear a la BP ÷ clientes que sacaron cupón en el comercio. 🟢 40 % o más (objetivo del piloto) · 🟡 20–40 % · 🔴 menos del 20 %.</p>
+        <p class="muted small" style="margin-bottom:0">Cada repostaje cuenta en el mes en que se canjeó el cupón en la BP. Esta tabla suma siempre todo, aunque cambies los filtros de arriba.</p>
       </div>
       <div class="charts">
-        <div class="card"><h2>Tendencia semanal</h2><p class="muted small" style="margin-top:-6px">Cupones sacados en el comercio vs. canjes en la BP (semana que empieza el lunes indicado)</p><div class="chartbox"><canvas id="chSemana"></canvas></div></div>
-        <div class="card"><h2>¿Cuántos días tardan en venir?</h2><p class="muted small" style="margin-top:-6px">Días entre el escaneo en el comercio y el canje en la BP</p><div class="chartbox"><canvas id="chDias"></canvas></div></div>
-        <div class="card"><h2>Litros por combustible</h2><p class="muted small" style="margin-top:-6px">Litros vendidos a clientes con cupón, por tipo de combustible</p><div class="chartbox"><canvas id="chComb"></canvas></div></div>
-        <div class="card"><h2>¿En qué BP canjean?</h2><p class="muted small" style="margin-top:-6px">Canjes por estación</p><div class="chartbox"><canvas id="chEst"></canvas></div></div>
-        <div class="card"><h2>Resumen para BP</h2><p class="muted small" style="margin-top:-6px">Listo para pegar en un correo a tu RTM</p>
-          <textarea id="txtResumen" rows="9" style="font-size:13px"></textarea>
-          <button class="mini" onclick="copiar()">Copiar texto</button> <span id="copiado" class="muted small"></span></div>
+        <div class="card ancho"><h2>Semana a semana</h2><p class="muted small" style="margin-top:-6px">Cada semana empieza el lunes indicado</p><div class="chartbox"><canvas id="chSemana"></canvas></div></div>
+        <div class="card"><h2>Litros por combustible</h2><div class="gh" id="chComb"></div></div>
+        <div class="card"><h2>Repostajes por estación</h2><div class="gh" id="chEst"></div></div>
+        <div class="card"><h2>Días que tardan en venir</h2><div class="gh" id="chDias"></div></div>
       </div>
+      <details class="card"><summary>Tabla con todos los datos</summary>
+        <div class="tbl"><table id="ranking"></table></div>
+        <p class="muted small" style="margin-bottom:0"><b>Veces escaneado</b>: todas las lecturas del QR, aunque sean del mismo móvil. <b>Personas con cupón</b>: móviles distintos. <b>Conversión</b>: clientes que repostaron ÷ clientes con cupón. 🟢 40 % o más (objetivo) · 🟡 20–40 % · 🔴 menos del 20 %.</p>
+      </details>
+      <details class="card solo-gestora"><summary>Texto para el correo a BP</summary>
+          <textarea id="txtResumen" rows="9" style="font-size:13px"></textarea>
+          <button class="mini" onclick="copiar()">Copiar texto</button> <span id="copiado" class="muted small"></span>
+      </details>
     </div>
 
     <div id="t-historial" style="display:none">
@@ -121,7 +147,6 @@ tr.suma td{font-weight:700;border-top:2px solid #0a7d12}
 var OBJETIVO = 40; // % de conversión objetivo del piloto
 var PIN = '', D = null, charts = {};
 var TZ = 'Atlantic/Canary', DIA = 86400000;
-var AZUL = '#257de0', NARANJA = '#f47230';
 function $(id) { return document.getElementById(id); }
 function el(tag, texto, clase) { var e = document.createElement(tag); if (texto != null) e.textContent = texto; if (clase) e.className = clase; return e; }
 function fd(ms) { return ms ? new Date(ms).toLocaleDateString('es-ES', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; }
@@ -179,11 +204,12 @@ function abrirCanje() {
 (function () { var g = lsP('pin_admin'); if (g) { PIN = g; $('pin').value = g; setTimeout(cargar, 0); } })();
 
 function prepararDatos() {
+  document.body.classList.toggle('lectura', D.rol === 'lectura');
   D.nombre = {}; D.colab = {}; D.colabs.forEach(function (c) { D.nombre[c.id] = c.nombre; D.colab[c.id] = c; });
   D.cup = D.cupones.map(function (r) {
     var estado = r[4];
     if (estado === 'PENDIENTE' && !(r[3] && r[3] > D.ahora)) estado = 'CADUCADO';
-    return { cod: r[0], id: r[1], esc: r[2], cad: r[3], estado: estado, canje: r[5], estacion: r[6], imp: r[7], dias: r[8], met: r[9], foto: r[10], lit: r[11] || 0, comb: r[12] || '' };
+    return { cod: r[0], id: r[1], esc: r[2], cad: r[3], estado: estado, canje: r[5], estacion: r[6], imp: r[7], dias: r[8], met: r[9], foto: r[10], lit: r[11] || 0, comb: r[12] || '', nuevo: r[13] || '' };
   });
   var sel = $('fColab'), prev = sel.value; sel.innerHTML = '';
   sel.appendChild(new Option('Todas', ''));
@@ -225,10 +251,12 @@ function statsDe(id, L) {
     litros: litros, litUlt: litUlt, pctUlt: pct(litUlt, litros), porComb: porComb,
     importe: canj.reduce(function (s, c) { return s + (c.imp || 0); }, 0), desc: desc,
     diasMedios: dias.length ? Math.round(dias.reduce(function (a, b) { return a + b; }, 0) / dias.length * 10) / 10 : null,
+    sinDatos: canj.filter(function (c) { return !c.lit || !c.imp; }).length,
+    nuevos: canj.filter(function (c) { return c.nuevo === 'SI'; }).length, contestan: canj.filter(function (c) { return c.nuevo; }).length,
     ultCanje: ultCanje, ultEsc: ultEsc
   };
 }
-/* ===== Total acumulado y mes a mes (no dependen de los filtros) ===== */
+/* ===== Mes a mes (no depende de los filtros) ===== */
 function sumaCanjes(cs) {
   var s = { n: cs.length, litros: 0, importe: 0, litUlt: 0, desc: 0, sinDatos: 0, conLit: 0 };
   cs.forEach(function (c) {
@@ -243,16 +271,6 @@ function claveMes(ms) { return new Date(ms).toLocaleDateString('en-CA', { timeZo
 function nombreMes(k) { var p = k.split('-'), t = new Date(Date.UTC(+p[0], +p[1] - 1, 15)).toLocaleDateString('es-ES', { timeZone: 'UTC', month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); }
 function pintarTotal() {
   var cs = D.cup.filter(function (c) { return c.estado === 'CANJEADO'; }), t = sumaCanjes(cs);
-  var ini = D.cup.reduce(function (m, c) { return Math.min(m, c.esc || Infinity, c.canje || Infinity); }, Infinity);
-  $('totPer').textContent = isFinite(ini) ? 'Desde el ' + fd(ini) + ' hasta hoy, ' + fd(D.ahora) : 'Todavía no hay cupones';
-  var g = $('totGr'); g.innerHTML = '';
-  [[num(Math.round(t.litros)) + ' L', 'litros vendidos'], [num(Math.round(t.importe)) + ' €', 'facturado en carburante'], [num(t.n), t.n === 1 ? 'repostaje con cupón' : 'repostajes con cupón'],
-   [num(Math.round(t.litUlt)) + ' L', 'de Ultimate (' + pct(t.litUlt, t.litros) + ' %)', 's'], [num(Math.round(t.desc)) + ' €', 'de descuento dado', 's'],
-   [t.conLit ? num(Math.round(t.litros / t.conLit)) + ' L' : '—', 'de media por repostaje', 's']]
-    .forEach(function (x) { var d = el('div', null, x[2]); d.appendChild(el('b', x[0])); d.appendChild(el('span', x[1])); g.appendChild(d); });
-  $('totAviso').textContent = t.sinDatos ? '⚠️ ' + num(t.sinDatos) + (t.sinDatos === 1 ? ' repostaje no tiene' : ' repostajes no tienen') + ' apuntados los litros o el importe: el total real es algo mayor.' : '';
-  $('totAviso').style.display = t.sinDatos ? '' : 'none';
-
   var por = {}; cs.forEach(function (c) { var k = c.canje ? claveMes(c.canje) : ''; (por[k] = por[k] || []).push(c); });
   var tb = $('meses'), h = el('tr'); tb.innerHTML = '';
   [['Mes', ''], ['Litros', 'n'], ['€ carburante', 'n'], ['Repostajes', 'n'], ['Ultimate', 'n'], ['Descuento', 'n']].forEach(function (x) { h.appendChild(el('th', x[0], x[1])); });
@@ -276,27 +294,16 @@ function semaforo(s) {
 function pintarResumen() {
   var L = limites(), idSel = $('fColab').value;
   var t = statsDe(idSel, L);
-  var k = $('kpis'); k.innerHTML = '';
-  [[num(t.cupones), 'clientes sacaron cupón en el comercio'], [num(t.canjes), 'vinieron a repostar a la BP'],
-   [num(t.pendVig), 'cupones por venir (aún en plazo) · ' + num(t.caducados) + ' caducaron sin usar'],
-   [t.conv + ' %', 'conversión · objetivo ' + OBJETIVO + ' %', t.cupones ? (t.conv >= OBJETIVO ? 'ok' : 'mal') : '', true],
-   [num(Math.round(t.litros)) + ' L', 'litros vendidos con cupón'],
-   [num(Math.round(t.importe)) + ' €', 'facturado en carburante'],
-   [t.pctUlt + ' %', 'de los litros en Ultimate (' + num(Math.round(t.litUlt)) + ' L)'],
-   [num(Math.round(t.desc)) + ' €', 'de descuento aplicado (7 / 9 cts)'],
-   [t.desc ? num(Math.round(t.importe / t.desc)) + ' €' : '—', 'vendidos por cada 1 € de descuento']]
-    .forEach(function (x) { var d = el('div', null, 'kpi' + (x[2] ? ' ' + x[2] : '')); d.appendChild(el('b', x[0])); d.appendChild(el('span', x[1]));
-      if (x[3]) { var o = el('div', null, 'objetivo'), i = el('i'); i.style.width = Math.min(100, Math.round(t.conv / OBJETIVO * 100)) + '%'; o.appendChild(i); d.appendChild(o); }
-      k.appendChild(d); });
+  var filas = D.colabs.filter(function (c) { return !idSel || c.id === idSel; }).map(function (c) { var s = statsDe(c.id, L); s.c = c; return s; })
+    .sort(function (a, b) { return b.litros - a.litros || b.canjes - a.canjes || b.cupones - a.cupones; });
+  pintarTotales(t, filas.length, idSel); pintarVistazo(filas, t);
 
   // Ranking
   var tb = $('ranking'); tb.innerHTML = '';
   var h = el('tr');
-  [['Comercio', ''], ['Veces escaneado', 'n'], ['Personas con cupón', 'n'], ['Canjes BP', 'n'], ['Por venir (en plazo)', 'n'], ['Caducados sin usar', 'n'], ['Conversión', 'n'], ['Litros', 'n'], ['€ carburante', 'n'], ['Ultimate', 'n'], ['Días medios', 'n'], ['Último escaneo', ''], ['Último canje', ''], ['Estado', ''], ['Al comercio', '']]
+  [['Comercio', ''], ['Veces escaneado', 'n'], ['Personas con cupón', 'n'], ['Canjes BP', 'n'], ['Por venir (en plazo)', 'n'], ['Caducados sin usar', 'n'], ['Conversión', 'n'], ['Litros', 'n'], ['€ carburante', 'n'], ['Ultimate', 'n'], ['Días medios', 'n'], ['Último escaneo', ''], ['Último canje', ''], ['Estado', ''], ['Al comercio', 'solo-gestora']]
     .forEach(function (x) { h.appendChild(el('th', x[0], x[1])); });
   tb.appendChild(h);
-  var filas = D.colabs.map(function (c) { var s = statsDe(c.id, L); s.c = c; return s; })
-    .sort(function (a, b) { return b.litros - a.litros || b.conv - a.conv; });
   filas.forEach(function (s) {
     var tr = el('tr');
     tr.appendChild(el('td', s.c.nombre + (s.c.activa ? '' : ' (pausada)')));
@@ -313,15 +320,55 @@ function pintarResumen() {
     tr.appendChild(el('td', semaforo(s)));
     var tdW = el('td'); var bw = el('button', '📤 Resumen', 'mini'); bw.title = 'Enviar al comercio por WhatsApp el resumen del periodo elegido arriba';
     bw.onclick = (function (st) { return function () { window.open('https://wa.me/?text=' + encodeURIComponent(textoComercio(st, L)), '_blank'); }; })(s);
-    tdW.appendChild(bw); tr.appendChild(tdW);
+    tdW.className = 'solo-gestora'; tdW.appendChild(bw); tr.appendChild(tdW);
     tb.appendChild(tr);
   });
+  if (filas.length > 1) {
+    var ts = el('tr', null, 'sum');
+    [['TOTAL'], [num(t.escaneos), 'n'], [num(t.cupones), 'n'], [num(t.canjes), 'n'], [num(t.pendVig), 'n'], [num(t.caducados), 'n'], [t.conv + ' %', 'n'], [num(Math.round(t.litros)) + ' L', 'n'], [num(Math.round(t.importe)) + ' €', 'n'],
+      [num(Math.round(t.litUlt)) + ' L (' + t.pctUlt + ' %)', 'n'], [t.diasMedios == null ? '—' : String(t.diasMedios).replace('.', ','), 'n'], [t.ultEsc ? fd(t.ultEsc) : '—'], [t.ultCanje ? fd(t.ultCanje) : 'ninguno'], [semaforo(t)], ['', 'solo-gestora']]
+      .forEach(function (x) { ts.appendChild(el('td', x[0], x[1])); });
+    tb.appendChild(ts);
+  }
   if (!filas.length) { var tr0 = el('tr'); var td0 = el('td', 'Añade colaboraciones en la hoja «Colaboraciones».'); td0.colSpan = 15; tr0.appendChild(td0); tb.appendChild(tr0); }
 
   pintarGraficos(idSel, L);
   $('txtResumen').value = textoResumen(filas, L);
 }
 
+function pintarTotales(t, n, idSel) {
+  var k = $('kpis'); k.innerHTML = '';
+  k.appendChild(el('h2', idSel ? D.nombre[idSel] : 'Suma de las ' + n + ' colaboraciones'));
+  var g = el('div', null, 'tot-g'); k.appendChild(g);
+  [[num(t.cupones), 'clientes con cupón'], [num(t.canjes), 'repostajes'], [num(Math.round(t.litros)) + ' L', 'vendidos'], [num(Math.round(t.importe)) + ' €', 'en carburante']]
+    .forEach(function (x) { var d = el('div'); d.appendChild(el('b', x[0])); d.appendChild(el('span', x[1])); g.appendChild(d); });
+  var p = el('div', null, 'tot-s'); k.appendChild(p);
+  [t.contestan ? 'Clientes nuevos: ' + num(t.nuevos) + ' de ' + num(t.contestan) + ' que contestaron (' + pct(t.nuevos, t.contestan) + ' %)' : '', 'Conversión: ' + t.conv + ' % (objetivo ' + OBJETIVO + ' %)', 'Ultimate: ' + t.pctUlt + ' % de los litros', 'Descuento aplicado: ' + num(Math.round(t.desc)) + ' €',
+    t.desc ? num(Math.round(t.importe / t.desc)) + ' € vendidos por cada 1 € de descuento' : '', num(t.pendVig) + ' cupones aún en plazo', num(t.caducados) + ' caducados', t.canjes ? num(Math.round(t.litros / t.canjes)) + ' L de media por repostaje' : '',
+    t.sinDatos ? '⚠️ ' + num(t.sinDatos) + (t.sinDatos === 1 ? ' repostaje' : ' repostajes') + ' sin litros o importe apuntado: el total real es algo mayor' : ''].forEach(function (x) { if (x) p.appendChild(el('span', x)); });
+}
+function pintarVistazo(filas, t) {
+  var v = $('vistazo'); v.innerHTML = '';
+  var max = filas.reduce(function (m, s) { return Math.max(m, s.cupones); }, 1);
+  var c = el('div', null, 'f cab'); ['Comercio', '', 'Con cupón', 'Repostaron', 'Conversión', 'Nuevos', 'Litros', 'Euros'].forEach(function (x, i) { c.appendChild(el('span', x, i > 1 ? 'n' : '')); }); v.appendChild(c);
+  function fila(nombre, nota, s, barra) {
+    var f = el('div', null, 'f' + (barra ? '' : ' sum')), n = el('div', nombre, 'nom'); if (nota) n.appendChild(el('small', nota)); f.appendChild(n);
+    var p = el('div', null, barra ? 'pista' : '');
+    if (barra) { p.title = nombre + ': ' + s.cupones + ' con cupón, ' + s.canjes + ' repostaron';
+      var a = el('i'), b = el('u'); a.style.width = s.cupones / max * 100 + '%'; b.style.width = s.canjes / max * 100 + '%'; p.appendChild(a); p.appendChild(b); }
+    f.appendChild(p);
+    [['Con cupón', num(s.cupones)], ['Repostaron', num(s.canjes)], ['Conversión', s.cupones ? s.conv + ' %' : '—'], ['Nuevos', s.contestan ? num(s.nuevos) : '—'], ['Litros', s.litros ? num(Math.round(s.litros)) + ' L' : '—'], ['Euros', s.importe ? num(Math.round(s.importe)) + ' €' : '—']]
+      .forEach(function (x) { var e = el('span', x[1], 'n'); e.setAttribute('data-l', x[0]); f.appendChild(e); });
+    v.appendChild(f);
+  }
+  filas.forEach(function (s) { fila(s.c.nombre, s.c.activa ? '' : 'pausada', s, true); });
+  if (filas.length > 1) fila('Total', '', t, false);
+}
+function barrasH(id, datos, unidad) {
+  var c = $(id), max = datos.reduce(function (m, d) { return Math.max(m, d[1]); }, 0); c.innerHTML = '';
+  datos.forEach(function (d) { var p = el('div'), i = el('i'); i.style.width = (max ? d[1] / max * 100 : 0) + '%'; p.appendChild(i); p.title = d[0] + ': ' + num(d[1]) + unidad;
+    c.appendChild(el('span', d[0])); c.appendChild(p); c.appendChild(el('b', num(d[1]) + unidad)); });
+}
 function grafico(id, cfg) {
   if (!window.Chart) return;
   if (charts[id]) charts[id].destroy();
@@ -355,34 +402,16 @@ function pintarGraficos(idSel, L) {
   grafico('chSemana', {
     type: 'bar',
     data: { labels: semanas.map(function (w) { return new Date(w).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }); }),
-      datasets: [Object.assign({ label: 'Cupones en el comercio', data: sc }, barra(AZUL)), Object.assign({ label: 'Canjes en la BP', data: sj }, barra(NARANJA))] },
+      datasets: [Object.assign({ label: 'Clientes con cupón', data: sc }, barra('#9dbde6')), Object.assign({ label: 'Repostajes', data: sj }, barra('#1f5fb8'))] },
     options: opts()
   });
 
   var canjF = cs.filter(function (c) { return c.estado === 'CANJEADO' && dentro(c.esc, L); });
-  var tramos = [['Mismo día', 0, 0], ['1–3 días', 1, 3], ['4–7 días', 4, 7], ['8–14 días', 8, 14], ['15–30 días', 15, 30], ['Más de 30', 31, 1e9]];
-  grafico('chDias', {
-    type: 'bar',
-    data: { labels: tramos.map(function (t) { return t[0]; }),
-      datasets: [Object.assign({ label: 'Canjes', data: tramos.map(function (t) { return canjF.filter(function (c) { return c.dias != null && c.dias >= t[1] && c.dias <= t[2]; }).length; }) }, barra(AZUL))] },
-    options: opts({ plugins: { legend: { display: false }, tooltip: { intersect: false } } })
-  });
-
+  var tramos = [['Mismo día', 0, 0], ['1–3 días', 1, 3], ['4–7 días', 4, 7], ['8–15 días', 8, 15], ['Más de 15', 16, 1e9]];
+  barrasH('chDias', tramos.map(function (t) { return [t[0], canjF.filter(function (c) { return c.dias != null && c.dias >= t[1] && c.dias <= t[2]; }).length]; }), '');
   var tC = statsDe(idSel, L);
-  grafico('chComb', {
-    type: 'bar',
-    data: { labels: D.combustibles,
-      datasets: [Object.assign({ label: 'Litros', data: D.combustibles.map(function (c) { return Math.round(tC.porComb[c] || 0); }) }, barra(AZUL))] },
-    options: opts({ plugins: { legend: { display: false }, tooltip: { intersect: false, callbacks: { label: function (x) { return num(x.parsed.y) + ' L'; } } } } })
-  });
-
-  grafico('chEst', {
-    type: 'bar',
-    data: { labels: D.estaciones,
-      datasets: [Object.assign({ label: 'Canjes', data: D.estaciones.map(function (e) { return canjF.filter(function (c) { return c.estacion === e; }).length; }) }, barra(AZUL))] },
-    options: opts({ indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { intersect: false } },
-      scales: { x: { beginAtZero: true, ticks: { precision: 0, color: '#5d6b5d' }, grid: { color: '#edf1ed' } }, y: { grid: { display: false }, ticks: { color: '#3d4a3d' } } } })
-  });
+  barrasH('chComb', D.combustibles.map(function (c) { return [c, Math.round(tC.porComb[c] || 0)]; }), ' L');
+  barrasH('chEst', D.estaciones.map(function (e) { return [e, canjF.filter(function (c) { return c.estacion === e; }).length]; }), '');
 }
 
 // Resumen para enviar al propio comercio (WhatsApp). Solo cifras de su colaboración; nada de otros comercios.
@@ -431,7 +460,7 @@ function pintarHistorial() {
   }).sort(function (a, b) { return Math.max(b.esc || 0, b.canje || 0) - Math.max(a.esc || 0, a.canje || 0); });
   var t = $('hist'); t.innerHTML = '';
   var h = el('tr');
-  [['Código', ''], ['Comercio', ''], ['Escaneado en comercio', ''], ['Estado', ''], ['Canjeado en BP', ''], ['Días', 'n'], ['Estación', ''], ['Combustible', ''], ['Litros', 'n'], ['Importe', 'n'], ['Método', ''], ['Foto', '']]
+  [['Código', ''], ['Comercio', ''], ['Escaneado en comercio', ''], ['Estado', ''], ['Canjeado en BP', ''], ['Días', 'n'], ['Estación', ''], ['Combustible', ''], ['Litros', 'n'], ['Importe', 'n'], ['¿Nuevo?', ''], ['Método', ''], ['Foto', '']]
     .forEach(function (x) { h.appendChild(el('th', x[0], x[1])); });
   t.appendChild(h);
   filas.slice(0, 500).forEach(function (c) {
@@ -442,13 +471,14 @@ function pintarHistorial() {
     tr.appendChild(el('td', c.estacion)); tr.appendChild(el('td', c.comb));
     tr.appendChild(el('td', c.lit ? String(c.lit).replace('.', ',') + ' L' : '', 'n'));
     tr.appendChild(el('td', c.imp ? String(c.imp).replace('.', ',') + ' €' : '', 'n'));
+    tr.appendChild(el('td', c.nuevo === 'SI' ? 'Sí' : c.nuevo === 'NO' ? 'No' : ''));
     tr.appendChild(el('td', c.met));
     var tdF = el('td');
     if (/^https:\/\//.test(c.foto)) { var a = el('a', 'ver'); a.href = c.foto; a.target = '_blank'; a.rel = 'noopener'; tdF.appendChild(a); }
     tr.appendChild(tdF);
     t.appendChild(tr);
   });
-  if (!filas.length) { var tr0 = el('tr'); var td0 = el('td', 'No hay movimientos con estos filtros.'); td0.colSpan = 12; tr0.appendChild(td0); t.appendChild(tr0); }
+  if (!filas.length) { var tr0 = el('tr'); var td0 = el('td', 'No hay movimientos con estos filtros.'); td0.colSpan = 13; tr0.appendChild(td0); t.appendChild(tr0); }
   $('histNota').textContent = filas.length > 500 ? 'Mostrando 500 de ' + num(filas.length) + '. El histórico completo está en la hoja «Cupones».' : num(filas.length) + ' cupones.';
 }
 
@@ -495,10 +525,10 @@ function descargarExcel() {
   var ws = XLSX.utils.aoa_to_sheet(res);
   ws['!cols'] = [{ wch: 26 }, { wch: 12 }, { wch: 11 }, { wch: 11 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 18 }];
   XLSX.utils.book_append_sheet(wb, ws, 'Resumen');
-  var det = [['Código', 'Comercio', 'Escaneado en comercio', 'Estado', 'Canjeado en BP', 'Días hasta canje', 'Estación', 'Combustible', 'Litros', 'Importe €', 'Método']];
+  var det = [['Código', 'Comercio', 'Escaneado en comercio', 'Estado', 'Canjeado en BP', 'Días hasta canje', 'Estación', 'Combustible', 'Litros', 'Importe €', '¿Cliente nuevo?', 'Método']];
   D.cup.filter(function (c) { return dentro(c.esc, L) || dentro(c.canje, L); })
     .sort(function (a, b) { return (a.esc || 0) - (b.esc || 0); })
-    .forEach(function (c) { det.push([c.cod, D.nombre[c.id] || c.id, fdt(c.esc), c.estado, fdt(c.canje), c.dias == null ? '' : c.dias, c.estacion, c.comb, c.lit || '', c.imp || '', c.met]); });
+    .forEach(function (c) { det.push([c.cod, D.nombre[c.id] || c.id, fdt(c.esc), c.estado, fdt(c.canje), c.dias == null ? '' : c.dias, c.estacion, c.comb, c.lit || '', c.imp || '', c.nuevo === 'SI' ? 'Sí' : c.nuevo === 'NO' ? 'No' : '', c.met]); });
   var ws2 = XLSX.utils.aoa_to_sheet(det); ws2['!cols'] = [{ wch: 9 }, { wch: 24 }, { wch: 16 }, { wch: 11 }, { wch: 16 }, { wch: 9 }, { wch: 22 }, { wch: 15 }, { wch: 8 }, { wch: 10 }, { wch: 10 }];
   XLSX.utils.book_append_sheet(wb, ws2, 'Cupones');
   var est = [['Estación', 'Canjes', 'Litros', '€ carburante']];
@@ -540,6 +570,7 @@ function informeNuria() {
   if (mejor) ul.appendChild(el('li', 'La colaboración que más aporta es ' + mejor.c.nombre + ': ' + num(mejor.canjes) + ' repostajes y ' + num(Math.round(mejor.litros)) + ' L.'));
   ul.appendChild(el('li', 'El ' + t.pctUlt + ' % de los litros con cupón son Ultimate (descuento de 9 cts frente a 7 cts en Active).'));
   if (t.desc) ul.appendChild(el('li', 'Por cada 1 € de descuento se han vendido ' + num(Math.round(t.importe / t.desc)) + ' € en carburante.'));
+  if (t.contestan) ul.appendChild(el('li', num(t.nuevos) + ' de los ' + num(t.contestan) + ' clientes que contestaron repostaban por primera vez en esa estación.'));
   if (t.diasMedios != null) ul.appendChild(el('li', 'Los clientes tardan de media ' + String(t.diasMedios).replace('.', ',') + ' días desde que sacan el cupón hasta que repostan.'));
   ul.appendChild(el('li', 'Ahorro: sin coste de imprenta ni flyers; los carteles QR se imprimen una sola vez por comercio.'));
   inf.appendChild(ul);

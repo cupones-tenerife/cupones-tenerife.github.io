@@ -1,7 +1,7 @@
 // Service worker mínimo: permite instalar la app y abrirla aunque la conexión vaya lenta.
 // Siempre intenta la versión más nueva de internet; si no hay conexión, usa la guardada.
-var CACHE = 'cupones-v1';
-var BASICOS = ['canje.html', 'app.js', 'estilos.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+var CACHE = 'cupones-v2';
+var BASICOS = ['canje.html', 'app.js', 'resenas.js', 'estilos.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(BASICOS); }).then(function () { return self.skipWaiting(); }));
 });
