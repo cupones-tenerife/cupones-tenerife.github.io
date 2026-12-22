@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo cupones QR</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#f2f5f1;color:#1c2a1c;font:16px/1.4 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{background:#1c2a1c;color:#fff;padding:8px 12px}
+header p{margin:0 0 8px;font-size:13px;text-align:center}
+nav{display:flex;gap:6px;max-width:560px;margin:0 auto}
+nav a{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#3a4a3a;color:#fff;font-weight:600;text-decoration:none;font-size:15px}
+nav a.on{background:#fff;color:#1c2a1c}nav a:focus-visible{outline:3px solid #ffd200}
+main{flex:1;position:relative}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}iframe.on{visibility:visible}
+</style></head><body>
+<header><p>Demo con datos inventados. El cupón no es canjeable.</p>
+<nav><a href="#cliente">Cliente</a><a href="#caja">Caja</a></nav></header>
+<main></main>
+<script>
+{
+const T={cliente:'Lo que ve el cliente',caja:'Pantalla de caja'},F={},canjes=[],M=document.querySelector('main');
+const ver=v=>{if(!T[v])v='cliente';
+ if(!F[v]){const f=F[v]=document.createElement('iframe');f.title=T[v];f.src=v+'.html';M.append(f)}
+ for(const k in F)F[k].classList.toggle('on',k===v);
+ document.querySelectorAll('nav a').forEach(a=>{const s=a.hash==='#'+v;a.classList.toggle('on',s);s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})};
+addEventListener('message',e=>{const f=Object.values(F).find(x=>x.contentWindow===e.source);if(!f||!e.data)return;
+ if(e.data.demoListo)f.contentWindow.postMessage({demoCanjes:canjes},'*');
+ if(e.data.demoCanje){canjes.push(e.data.demoCanje);for(const k in F)if(F[k]!==f)F[k].contentWindow.postMessage({demoCanjes:canjes},'*')}});
+document.querySelectorAll('nav a').forEach(a=>a.onclick=e=>{e.preventDefault();ver(a.hash.slice(1));try{history.replaceState(null,'',a.hash)}catch(_){}} );
+addEventListener('hashchange',()=>ver(location.hash.slice(1)));
+ver(location.hash.slice(1));
+}
+</script></body></html>
