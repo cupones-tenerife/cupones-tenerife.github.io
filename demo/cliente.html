@@ -108,6 +108,10 @@ body.oculto .h-d{display:block}
     <div id="qr" class="qrbig"></div>
     <div id="codigo" class="code"></div>
     <div id="caduca" class="pill-cad" style="display:none"></div>
+    <!-- Solo en la demo: simula el canje en caja -->
+    <button id="demoCanjear" type="button" style="margin-top:14px;background:#ffd200;color:#1c2a1c" onclick="demoCanjear()">Canjeado</button>
+    <div id="demoNota" class="tip">Botón solo de la demo: púlsalo para ver qué le sale al cliente cuando la caja canjea su cupón.</div>
+    <button id="demoOtra" type="button" style="display:none;margin-top:14px;background:#eef2ee;color:#1c2a1c" onclick="location.reload()">Volver a empezar la demo</button>
     <div class="paso" id="paso" style="display:none" data-t="paso">Enséñalo en caja al pagar. Es personal y de un solo uso.</div>
     <button id="btnGuardar" class="guardar" style="display:none" onclick="guardarImagen()" data-t="guardar">📲 Guardar cupón en mi galería</button>
     <div class="duo"><a id="btnWhats" class="btn whats" style="display:none" target="_blank" rel="noopener" data-t="whats">💬 Enviármelo por WhatsApp</a>
@@ -347,7 +351,7 @@ function vigilarCanje() {
       if (hecho) return; hecho = true; clearInterval(VIGILA.t);
       $('estado').textContent = T('yaUsado');
       ['qr', 'codigo', 'caduca', 'paso', 'btnGuardar', 'btnWhats', 'btnRecordar', 'tip'].forEach(function (id) { $(id).style.display = 'none'; });
-      pedirOpinion(r.cupon); confeti();
+      pedirOpinion(r.cupon); confeti(); demoFin();
     }).withFailureHandler(function () {}).datosVer(CUPON.codigo);
   }
   VIGILA.mirar = mirar;
@@ -389,6 +393,12 @@ function arrancar() {
 aplicarTextos();
 ID='ejemplo';VER='';
 window.demoCambio=function(){if(VIGILA.mirar)VIGILA.mirar();};
+function demoFin(){ $('demoCanjear').style.display='none';$('demoNota').style.display='none';$('demoOtra').style.display='block'; }
+function demoCanjear(){
+  $('demoCanjear').disabled=true;
+  google.script.run.withSuccessHandler(function(){demoFin();VIGILA.mirar();}).withFailureHandler(function(){demoFin();VIGILA.mirar();})
+    .canjear('demo',DEMO.mio,'BP Puerto de la Cruz',{combustible:'Ultimate 98',litros:'30',importe:'42',nuevo:'SI'},'QR');
+}
 arrancar();
 
 /* ---- Imagen del cupón para la galería ---- */
