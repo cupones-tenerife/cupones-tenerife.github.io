@@ -16,9 +16,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="app.js"></script>
 <style>
-.acciones{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
-.acciones button{width:auto;flex:1 1 200px;padding:12px 14px;font-size:15px}
-.acciones .b2{background:#fff;color:#0a7d12;border:2px solid #0a7d12}
 .kpi.ok b{color:#0a7d12}.kpi.mal b{color:#b8860b}
 .objetivo{height:8px;background:#edf1ed;border-radius:99px;margin-top:8px;overflow:hidden}.objetivo i{display:block;height:100%;background:#0a7d12;border-radius:99px}
 tr.suma td{font-weight:700;border-top:2px solid #0a7d12}
@@ -29,41 +26,43 @@ tr.suma td{font-weight:700;border-top:2px solid #0a7d12}
 #informe table{width:100%;border-collapse:collapse;font-size:10pt}#informe th{background:#eef6ee;text-align:left}#informe th,#informe td{padding:2mm;border-bottom:1px solid #e1e7e1}#informe td.n,#informe th.n{text-align:right}
 #informe ul{font-size:11pt;line-height:1.5}@page{size:A4;margin:8mm}}
 
-/* Panel 22/12/2026 */
-h1 small{display:block;font-size:14px;font-weight:400;color:#5d6b5d;margin-top:2px}
-.acciones button{flex:0 1 auto;padding:9px 14px;font-size:14px;background:#fff;color:#0a7d12;border:1px solid #b9cdb9}
-.totales{background:#0a5c10;color:#fff;border-radius:18px;padding:20px;margin-bottom:16px}
-.totales h2{margin:0 0 12px}
-.tot-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.tot-g b{display:block;font-size:clamp(28px,4vw,44px);line-height:1.05;font-variant-numeric:tabular-nums}
-.tot-g span{font-size:14px}
-.tot-s{display:flex;flex-wrap:wrap;gap:6px 22px;border-top:1px solid rgba(255,255,255,.3);margin-top:16px;padding-top:12px;font-size:14px}
-.ley{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:#3d4a3d;margin-bottom:8px}
-.ley i,.ley u{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.vis{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) repeat(6,auto);column-gap:18px;align-items:center;font-size:14px}
-.vis>.f{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:center;padding:9px 0;border-top:1px solid #e6ece6}
-.vis>.cab{border:0;color:#5d6b5d;font-size:12px;padding:0 0 6px}
-.vis .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.vis .nom{font-weight:600;overflow-wrap:anywhere}.vis .nom small{display:block;font-weight:400;color:#5d6b5d}
-.vis .sum{border-top:2px solid #1c2a1c;font-weight:800;font-size:15px}
-.pista{position:relative;height:20px}
-.pista i,.pista u{position:absolute;left:0;top:0;height:20px;border-radius:0 4px 4px 0}
-.pista i,.ley i{background:#b7cfee}.pista u,.ley u{background:#1f5fb8}
-.vis [data-l]::before{content:none}
-.gh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;align-items:center;font-size:14px}
-.gh div{height:18px}.gh div i{display:block;height:18px;background:#1f5fb8;border-radius:0 4px 4px 0}.gh b{font-variant-numeric:tabular-nums;text-align:right}
-.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}.charts .ancho{grid-column:1/-1}
-details.card summary{font-weight:700;cursor:pointer}details.card[open] summary{margin-bottom:12px}
-#ranking tr.sum td{border-top:2px solid #1c2a1c;font-weight:800}
+/* Panel simplificado 22/12/2026 */
+.wide{max-width:1080px}h1{font-size:26px;margin:2px 0 14px}h2{font-size:19px}
+.barra{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}.barra .tabs{margin:0;gap:4px;background:#e3eae3;border-radius:14px;padding:4px}
+.barra .tab{border-radius:11px;background:none;min-height:40px;padding:8px 14px;font-size:15px}.barra .tab.on{background:#fff;color:#0a5c10;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.menu{position:relative;flex:none}.menu summary{list-style:none;cursor:pointer;background:#e3eae3;border-radius:14px;padding:13px 18px;font-weight:600;font-size:15px}.menu summary::-webkit-details-marker{display:none}
+.menu>div{position:absolute;right:0;top:54px;z-index:20;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:6px;width:240px}.menu button{background:none;color:#1c2a1c;text-align:left;font-size:16px;font-weight:500;padding:12px 14px;border-radius:10px}.menu button:hover{background:#eef4ee}
+.filtros{align-items:center;margin-bottom:14px;gap:8px}.filtros>div{min-width:0;flex:none}.filtros select{width:auto;flex:0 1 260px;margin:0;min-height:44px}
+.per{display:flex;gap:4px;flex-wrap:wrap}.per button{width:auto;min-height:44px;padding:8px 14px;font-size:15px;background:none;color:#3d4a3d;border-radius:11px}.per button.on{background:#1c2a1c;color:#fff}
+.fechas{display:flex;gap:10px}.fechas label{margin:0;font-size:14px}.fechas input{width:auto;margin:0 0 0 4px}
+.totales{background:#0a5c10;color:#fff;border-radius:22px;padding:26px;margin-bottom:14px}
+.totales .fr{font-size:clamp(26px,4.4vw,42px);font-weight:800;line-height:1.12;margin:0;max-width:20em;text-wrap:balance}
+.totales .sb{font-size:16px;margin:10px 0 22px}
+.tira{display:flex;gap:2px;height:26px}.tira i{display:block;border-radius:3px;min-width:3px}.t1{background:#fff}.t2{background:#7fc286}.t3{background:#2f7d35}
+.tley{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:10px;font-size:15px}.tley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}.tley b{font-size:18px}
+.claves{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.claves li{background:#fff;border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.4;box-shadow:0 2px 12px rgba(0,0,0,.06)}.claves b{display:block;font-size:17px;margin-bottom:2px}
+.claves li.ojo{background:#fff3d6;grid-column:1/-1}.claves li.ojo br{display:none}.claves li.ojo button{margin-left:8px;padding:0;display:inline}button{font-family:inherit}.claves button{width:auto;background:none;color:#0a5c10;padding:6px 0 0;font-size:15px;text-decoration:underline}
+.ley{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:#3d4a3d;margin-bottom:6px}.ley i,.ley u{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.vis button.f,.vis div.f{display:grid;grid-template-columns:40px minmax(110px,190px) minmax(0,1fr) 96px 66px 66px;gap:14px;align-items:center;width:100%;background:none;color:#1c2a1c;text-align:left;font-size:15px;font-weight:400;border-radius:0;border-top:1px solid #e6ece6;padding:9px 0}
+.vis button.f:hover{background:#f4f8f4}.vis .f:first-child{border-top:0}
+.ins{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.vis .nom{font-weight:600;overflow-wrap:anywhere}.vis .nom small{display:block;font-weight:400;color:#5d6b5d}.vis .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pista{position:relative;height:20px}.pista i,.pista u{position:absolute;left:0;top:0;height:20px;border-radius:0 4px 4px 0}.pista i,.ley i{background:#b7cfee}.pista u,.ley u{background:#1f5fb8}
+.vis div.sum{border-top:2px solid #1c2a1c;font-weight:800}
+.gh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;align-items:center;font-size:15px}.gh div i{display:block;height:18px;background:#1f5fb8;border-radius:0 4px 4px 0}.gh b{font-variant-numeric:tabular-nums;text-align:right}
+.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}.charts .ancho{grid-column:1/-1}.charts .card{margin-bottom:0}.charts{margin-bottom:16px}
+details.card summary{font-weight:700;cursor:pointer;font-size:17px}details.card[open] summary{margin-bottom:12px}
+#ranking tr.sum td{border-top:2px solid #1c2a1c;font-weight:800}tr.raro td{background:#fff3d6}
+.dlg{position:fixed;inset:0;background:rgba(10,20,10,.6);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px}.dlg>div{background:#fff;border-radius:20px;padding:22px;max-width:420px;width:100%}.dlg button{margin-top:10px}.dlg .pin{font-size:38px;font-weight:800;letter-spacing:6px;text-align:center;margin:14px 0}
 body.lectura .solo-gestora{display:none!important}
-@media(max-width:760px){.tot-g{grid-template-columns:repeat(2,minmax(0,1fr))}
-.vis{display:block}.vis>.f:not(.cab)>div:empty{display:none}.vis>.f{display:flex;flex-wrap:wrap;gap:4px 14px;padding:12px 0}.vis>.f.cab{display:none}.vis .nom,.vis .pista{flex:0 0 100%}
-.vis [data-l]::before{content:attr(data-l) " ";font-weight:400;color:#5d6b5d}.vis .n{font-weight:600}}
+@media(max-width:760px){.barra{gap:6px}.barra .menu{position:absolute;top:14px;right:16px}.barra .tabs{flex:1}.barra .tab{flex:1}.barra .tab{padding:8px 9px;font-size:14px}.claves{gap:0;background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.06);overflow:hidden}.claves li{box-shadow:none;border-radius:0;border-top:1px solid #e6ece6}.claves li:first-child{border:0}.barra .tabs{flex-wrap:nowrap}.menu summary{padding:13px 12px;font-size:14px}.totales{padding:20px}.filtros select{flex:1 1 100%}.fechas{flex-wrap:wrap}
+.vis button.f,.vis div.f{grid-template-columns:40px minmax(0,1fr) auto auto;gap:4px 12px}.vis .pista{grid-column:2/-1;grid-row:2;height:12px}.vis .pista i,.vis .pista u{height:12px}.vis .ins{grid-row:1/3}.vis .de{display:none}.vis .sum>:empty{display:none}.vis div.sum{grid-template-columns:minmax(0,1fr) auto auto}}
 </style>
 </head>
 <body>
 <div class="wrap wide">
-  <h1>Colaboraciones con comercios<small>Clientes que nos envían los comercios de la zona con su cupón QR</small></h1>
+  <h1>Colaboraciones</h1>
   <div class="card" id="login" style="max-width:420px">
     <label class="muted">PIN del panel</label>
     <input id="pin" type="password" inputmode="numeric" autocomplete="off">
@@ -71,44 +70,47 @@ body.lectura .solo-gestora{display:none!important}
     <p id="msg" class="muted"></p>
   </div>
   <div id="app" style="display:none">
-    <div class="tabs">
-      <button class="tab on" data-t="resumen">📊 Resumen</button>
-      <button class="tab" data-t="historial">🧾 Historial</button>
-      <button class="tab" data-t="carteles">🔳 Carteles QR</button>
-      <button class="tab solo-gestora" data-t="canjear" id="tabCanjear">📷 Canjear cupón</button>
-      <button class="tab" id="btnAct" onclick="cargar()" style="margin-left:auto">↻ Actualizar</button>
-      <button class="tab" onclick="salirPanel()" title="Cerrar sesión y olvidar el PIN en este dispositivo">⏏ Salir</button>
+    <div class="barra">
+      <div class="tabs">
+        <button class="tab on" data-t="resumen">Resumen</button>
+        <button class="tab" data-t="historial">Cupones</button>
+        <button class="tab" data-t="carteles">Carteles</button>
+        <button class="tab solo-gestora" data-t="canjear">Canjear</button>
+      </div>
+      <details class="menu" id="menu"><summary>Más</summary><div>
+        <button onclick="descargarExcel()">Descargar Excel</button>
+        <button onclick="informeNuria()">Informe en PDF</button>
+        <button class="solo-gestora" onclick="informeComercio()">Informe para un comercio</button>
+        <button class="solo-gestora" onclick="accesoNuria()">Acceso de Nuria</button>
+        <button id="btnAct" onclick="cargar()">Actualizar</button>
+        <button onclick="salirPanel()">Cerrar sesión</button>
+      </div></details>
     </div>
-    <div class="acciones">
-      <button onclick="descargarExcel()">⬇ Descargar Excel</button>
-      <button class="b2" onclick="informeNuria()">📄 Informe PDF</button>
-      <button class="b2 solo-gestora" onclick="informeComercio()">📲 Informe para el comercio</button>
-    </div>
-    <p id="accMsg" class="muted" style="display:none;margin:-6px 0 12px;font-weight:600;color:#a3200f"></p>
-    <div class="card filtros">
-      <div><label class="muted small">Desde</label><input type="date" id="fDesde"></div>
-      <div><label class="muted small">Hasta</label><input type="date" id="fHasta"></div>
-      <div><label class="muted small">Colaboración</label><select id="fColab"></select></div>
-      <div style="flex:0 0 auto;min-width:0"><button class="mini ghost" onclick="rango(30)">30 días</button> <button class="mini ghost" onclick="rango(90)">90 días</button> <button class="mini ghost" onclick="rango(0)">Todo</button></div>
+    <p id="accMsg" style="display:none;margin:0 0 12px;font-weight:600;color:#a3200f"></p>
+    <div class="filtros">
+      <div class="per" id="periodos"><button data-p="0" class="on">Todo</button><button data-p="mes">Este mes</button><button data-p="30">30 días</button><button data-p="f">Fechas</button></div>
+      <select id="fColab" aria-label="Colaboración"></select>
+      <div class="fechas" id="fechas" style="display:none"><label>Desde <input type="date" id="fDesde"></label><label>Hasta <input type="date" id="fHasta"></label></div>
     </div>
 
     <div id="t-resumen">
       <section class="totales" id="kpis"></section>
+      <ul class="claves" id="claves"></ul>
       <div class="card">
-        <h2>Todas las colaboraciones</h2>
-        <div class="ley"><span><i></i>Clientes que sacaron cupón</span><span><u></u>De ellos, los que ya repostaron</span></div>
+        <h2 id="visT">Qué trae cada comercio</h2>
+        <div class="ley"><span><i></i>Sacaron cupón</span><span><u></u>Vinieron a repostar</span></div>
         <div class="vis" id="vistazo"></div>
+      </div>
+      <div class="charts">
+        <div class="card ancho"><h2>Semana a semana</h2><div class="chartbox"><canvas id="chSemana"></canvas></div></div>
+        <div class="card"><h2>Litros por combustible</h2><div class="gh" id="chComb"></div></div>
+        <div class="card"><h2>Repostajes por estación</h2><div class="gh" id="chEst"></div></div>
+        <div class="card"><h2>Días que tardan en venir</h2><div class="gh" id="chDias"></div></div>
       </div>
       <div class="card">
         <h2>Mes a mes</h2>
         <div class="tbl"><table id="meses"></table></div>
         <p class="muted small" style="margin-bottom:0">Cada repostaje cuenta en el mes en que se canjeó el cupón en la BP. Esta tabla suma siempre todo, aunque cambies los filtros de arriba.</p>
-      </div>
-      <div class="charts">
-        <div class="card ancho"><h2>Semana a semana</h2><p class="muted small" style="margin-top:-6px">Cada semana empieza el lunes indicado</p><div class="chartbox"><canvas id="chSemana"></canvas></div></div>
-        <div class="card"><h2>Litros por combustible</h2><div class="gh" id="chComb"></div></div>
-        <div class="card"><h2>Repostajes por estación</h2><div class="gh" id="chEst"></div></div>
-        <div class="card"><h2>Días que tardan en venir</h2><div class="gh" id="chDias"></div></div>
       </div>
       <details class="card"><summary>Tabla con todos los datos</summary>
         <div class="tbl"><table id="ranking"></table></div>
@@ -124,7 +126,7 @@ body.lectura .solo-gestora{display:none!important}
       <div class="card">
         <div class="filtros" style="margin-bottom:10px">
           <div><label class="muted small">Buscar código</label><input id="hBuscar" inputmode="numeric" placeholder="Ej. 805978"></div>
-          <div><label class="muted small">Estado</label><select id="hEstado"><option value="">Todos</option><option>CANJEADO</option><option>PENDIENTE</option><option>CADUCADO</option></select></div>
+          <div><label class="muted small">Estado</label><select id="hEstado"><option value="">Todos</option><option>CANJEADO</option><option>PENDIENTE</option><option>CADUCADO</option><option value="RAROS">Para revisar</option></select></div>
         </div>
         <div class="tbl"><table id="hist"></table></div>
         <p class="muted small" id="histNota"></p>
@@ -155,12 +157,21 @@ function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
 function num(n) { return Number(n).toLocaleString('es-ES'); }
 function isoDia(ms) { var d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
+document.querySelectorAll('#periodos button').forEach(function (b) { b.onclick = function () { ponerPeriodo(b.dataset.p); }; });
+function ponerPeriodo(p) {
+  document.querySelectorAll('#periodos button').forEach(function (x) { x.classList.toggle('on', x.dataset.p === p); });
+  $('fechas').style.display = p === 'f' ? 'flex' : 'none';
+  if (p === 'f') return;
+  if (p === 'mes') { var h = new Date(); $('fDesde').value = isoDia(new Date(h.getFullYear(), h.getMonth(), 1).getTime()); $('fHasta').value = isoDia(Date.now()); pintarTodo(); }
+  else rango(Number(p));
+}
+function irA(t) { document.querySelector('.tab[data-t="' + t + '"]').click(); scrollTo(0, 0); }
+document.addEventListener('click', function (e) { var m = $('menu'); if (m.open && (!m.contains(e.target) || e.target.tagName === 'BUTTON')) m.open = false; });
 document.querySelectorAll('.tab[data-t]').forEach(function (b) {
   b.onclick = function () {
     document.querySelectorAll('.tab[data-t]').forEach(function (x) { x.classList.toggle('on', x === b); });
     ['resumen', 'historial', 'carteles', 'canjear'].forEach(function (t) { $('t-' + t).style.display = (t === b.dataset.t) ? 'block' : 'none'; });
     var vistaDatos = b.dataset.t !== 'canjear';
-    document.querySelector('.acciones').style.display = vistaDatos ? '' : 'none';
     document.querySelector('.filtros').style.display = vistaDatos ? '' : 'none';
     if (b.dataset.t === 'canjear') abrirCanje();
   };
@@ -183,7 +194,7 @@ function cargar() {
     .datosPanel(PIN);
 }
 
-function marcaHora() { var d = new Date(); var b = $('btnAct'); if (b) b.textContent = '↻ Actualizado ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function marcaHora() { var d = new Date(); var b = $('btnAct'); if (b) b.textContent = 'Actualizar (' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ')'; }
 // Refresco automático: al volver a la app y cada 2 minutos si está abierta. Si falla la conexión, no cierra la sesión.
 function refrescar() {
   if (!PIN || !D || document.hidden) return;
@@ -209,7 +220,7 @@ function prepararDatos() {
   D.cup = D.cupones.map(function (r) {
     var estado = r[4];
     if (estado === 'PENDIENTE' && !(r[3] && r[3] > D.ahora)) estado = 'CADUCADO';
-    return { cod: r[0], id: r[1], esc: r[2], cad: r[3], estado: estado, canje: r[5], estacion: r[6], imp: r[7], dias: r[8], met: r[9], foto: r[10], lit: r[11] || 0, comb: r[12] || '', nuevo: r[13] || '' };
+    return { cod: r[0], id: r[1], esc: r[2], cad: r[3], estado: estado, canje: r[5], estacion: r[6], imp: r[7], dias: r[8], met: r[9], foto: r[10], lit: r[11] || 0, comb: r[12] || '', nuevo: r[13] || '', resena: !!r[14] };
   });
   var sel = $('fColab'), prev = sel.value; sel.innerHTML = '';
   sel.appendChild(new Option('Todas', ''));
@@ -296,7 +307,7 @@ function pintarResumen() {
   var t = statsDe(idSel, L);
   var filas = D.colabs.filter(function (c) { return !idSel || c.id === idSel; }).map(function (c) { var s = statsDe(c.id, L); s.c = c; return s; })
     .sort(function (a, b) { return b.litros - a.litros || b.canjes - a.canjes || b.cupones - a.cupones; });
-  pintarTotales(t, filas.length, idSel); pintarVistazo(filas, t);
+  pintarTotales(t, filas.length, idSel); pintarVistazo(filas, t); pintarClaves(filas, t, L, idSel);
 
   // Ranking
   var tb = $('ranking'); tb.innerHTML = '';
@@ -336,33 +347,71 @@ function pintarResumen() {
   $('txtResumen').value = textoResumen(filas, L);
 }
 
+function plural(n, uno, varios) { return num(n) + ' ' + (n === 1 ? uno : varios); }
 function pintarTotales(t, n, idSel) {
-  var k = $('kpis'); k.innerHTML = '';
-  k.appendChild(el('h2', idSel ? D.nombre[idSel] : 'Suma de las ' + n + ' colaboraciones'));
-  var g = el('div', null, 'tot-g'); k.appendChild(g);
-  [[num(t.cupones), 'clientes con cupón'], [num(t.canjes), 'repostajes'], [num(Math.round(t.litros)) + ' L', 'vendidos'], [num(Math.round(t.importe)) + ' €', 'en carburante']]
-    .forEach(function (x) { var d = el('div'); d.appendChild(el('b', x[0])); d.appendChild(el('span', x[1])); g.appendChild(d); });
-  var p = el('div', null, 'tot-s'); k.appendChild(p);
-  [t.contestan ? 'Clientes nuevos: ' + num(t.nuevos) + ' de ' + num(t.contestan) + ' que contestaron (' + pct(t.nuevos, t.contestan) + ' %)' : '', 'Conversión: ' + t.conv + ' % (objetivo ' + OBJETIVO + ' %)', 'Ultimate: ' + t.pctUlt + ' % de los litros', 'Descuento aplicado: ' + num(Math.round(t.desc)) + ' €',
-    t.desc ? num(Math.round(t.importe / t.desc)) + ' € vendidos por cada 1 € de descuento' : '', num(t.pendVig) + ' cupones aún en plazo', num(t.caducados) + ' caducados', t.canjes ? num(Math.round(t.litros / t.canjes)) + ' L de media por repostaje' : '',
-    t.sinDatos ? '⚠️ ' + num(t.sinDatos) + (t.sinDatos === 1 ? ' repostaje' : ' repostajes') + ' sin litros o importe apuntado: el total real es algo mayor' : ''].forEach(function (x) { if (x) p.appendChild(el('span', x)); });
+  var k = $('kpis'), c = D.colab[idSel]; k.innerHTML = '';
+  k.appendChild(el('p', t.canjes ? plural(t.canjes, 'repostaje', 'repostajes') + ' y ' + num(Math.round(t.litros)) + ' litros' + (c ? ' gracias a ' + c.nombre : ' gracias a los comercios') : (c ? c.nombre + ' todavía no ha traído repostajes' : 'Todavía no hay repostajes en estas fechas'), 'fr'));
+  if (t.canjes) k.appendChild(el('p', num(Math.round(t.importe)) + ' € en carburante, con ' + num(Math.round(t.desc)) + ' € de descuento. El ' + t.pctUlt + ' % de los litros fue Ultimate.' + (t.contestan ? ' ' + plural(t.nuevos, 'era cliente nuevo', 'eran clientes nuevos') + ' (de ' + num(t.contestan) + ' preguntados).' : ''), 'sb'));
+  if (!t.cupones) return;
+  var tira = el('div', null, 'tira'), l = el('div', null, 'tley');
+  [[t.canjes, 't1', 'usados'], [t.pendVig, 't2', 'pueden venir aún'], [t.caducados, 't3', 'caducaron']].forEach(function (x) {
+    if (x[0]) { var i = el('i', null, x[1]); i.style.flex = x[0] + ' 1 0'; i.title = x[0] + ' ' + x[2]; tira.appendChild(i); }
+    var sp = el('span'); sp.appendChild(el('i', null, x[1])); sp.appendChild(el('b', num(x[0]))); sp.appendChild(document.createTextNode(' ' + x[2])); l.appendChild(sp);
+  });
+  var tot = el('span'); tot.appendChild(document.createTextNode('de ')); tot.appendChild(el('b', num(t.cupones))); tot.appendChild(document.createTextNode(' cupones')); l.appendChild(tot);
+  k.appendChild(tira); k.appendChild(l);
+}
+// Canjes que parecen pruebas o errores de tecleo: 2 litros o menos, o un precio por litro imposible.
+function esRaro(c) { if (c.estado !== 'CANJEADO' || !c.lit || !c.imp) return false; var p = c.imp / c.lit; return c.lit <= 2 || p < 0.9 || p > 2.3; }
+function pintarClaves(filas, t, L, idSel) {
+  var u = $('claves'); u.innerHTML = '';
+  function pon(titulo, texto, clase, boton, accion) { var li = el('li', null, clase); li.appendChild(el('b', titulo)); li.appendChild(document.createTextNode(texto)); if (boton) { var b = el('button', boton); b.onclick = accion; li.appendChild(document.createElement('br')); li.appendChild(b); } u.appendChild(li); }
+  var cs = D.cup.filter(function (c) { return (!idSel || c.id === idSel) && dentro(c.esc, L); });
+  if (!idSel && filas[0] && filas[0].canjes) pon(filas[0].c.nombre, 'Es el comercio que más trae: ' + plural(filas[0].canjes, 'repostaje', 'repostajes') + ' y ' + num(Math.round(filas[0].litros)) + ' litros.');
+  var cj = cs.filter(function (c) { return c.estado === 'CANJEADO' && c.dias != null; }), hoy = cj.filter(function (c) { return c.dias < 1; }).length;
+  if (cj.length > 2 && hoy * 2 >= cj.length) pon('Vienen enseguida', num(hoy) + ' de ' + num(cj.length) + ' repostaron en las 24 horas siguientes a sacar el cupón.');
+  var pronto = cs.filter(function (c) { return c.estado === 'PENDIENTE' && c.cad - D.ahora < 3 * DIA; }).length;
+  if (pronto) pon(plural(pronto, 'cupón caduca', 'cupones caducan') + ' en 3 días', 'Es buen momento para que el comercio se lo recuerde a sus clientes.');
+  var cero = idSel ? [] : filas.filter(function (s) { return s.c.activa && !s.canjes; });
+  if (cero.length) pon('Aún sin repostajes', cero.map(function (s) { return s.c.nombre + (s.cupones ? ' (' + plural(s.cupones, 'cupón', 'cupones') + ')' : ' (sin cupones)'); }).join(', ') + '.');
+  var raros = cs.filter(esRaro).length;
+  if (raros) pon('Revisa ' + plural(raros, 'canje', 'canjes'), 'Tienen muy pocos litros o un precio que no cuadra. Pueden ser pruebas o errores al teclear.', 'ojo solo-gestora', 'Ver cuáles', function () { $('hEstado').value = 'RAROS'; irA('historial'); pintarHistorial(); });
+}
+function insignia(c) {
+  var d = el('span', String(c.nombre).replace(/[^\wÀ-ÿ ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (x) { return x[0]; }).join('').toUpperCase(), 'ins');
+  var h = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#0a5c10', n = parseInt(h.slice(1), 16);
+  d.style.background = h; d.style.color = ((n >> 16 & 255) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) > 150 ? '#1c2a1c' : '#fff'; d.setAttribute('aria-hidden', 'true'); return d;
 }
 function pintarVistazo(filas, t) {
-  var v = $('vistazo'); v.innerHTML = '';
+  var v = $('vistazo'), sel = $('fColab').value; v.innerHTML = '';
+  $('visT').textContent = sel ? D.nombre[sel] : 'Qué trae cada comercio';
   var max = filas.reduce(function (m, s) { return Math.max(m, s.cupones); }, 1);
-  var c = el('div', null, 'f cab'); ['Comercio', '', 'Con cupón', 'Repostaron', 'Conversión', 'Nuevos', 'Litros', 'Euros'].forEach(function (x, i) { c.appendChild(el('span', x, i > 1 ? 'n' : '')); }); v.appendChild(c);
-  function fila(nombre, nota, s, barra) {
-    var f = el('div', null, 'f' + (barra ? '' : ' sum')), n = el('div', nombre, 'nom'); if (nota) n.appendChild(el('small', nota)); f.appendChild(n);
-    var p = el('div', null, barra ? 'pista' : '');
-    if (barra) { p.title = nombre + ': ' + s.cupones + ' con cupón, ' + s.canjes + ' repostaron';
-      var a = el('i'), b = el('u'); a.style.width = s.cupones / max * 100 + '%'; b.style.width = s.canjes / max * 100 + '%'; p.appendChild(a); p.appendChild(b); }
-    f.appendChild(p);
-    [['Con cupón', num(s.cupones)], ['Repostaron', num(s.canjes)], ['Conversión', s.cupones ? s.conv + ' %' : '—'], ['Nuevos', s.contestan ? num(s.nuevos) : '—'], ['Litros', s.litros ? num(Math.round(s.litros)) + ' L' : '—'], ['Euros', s.importe ? num(Math.round(s.importe)) + ' €' : '—']]
-      .forEach(function (x) { var e = el('span', x[1], 'n'); e.setAttribute('data-l', x[0]); f.appendChild(e); });
+  filas.forEach(function (s) {
+    var f = el('button', null, 'f'); f.type = 'button'; f.title = sel ? 'Ver todas' : 'Ver solo ' + s.c.nombre;
+    f.onclick = function () { $('fColab').value = sel ? '' : s.c.id; pintarTodo(); scrollTo({ top: 0, behavior: 'smooth' }); };
+    f.appendChild(insignia(s.c)); var n = el('span', s.c.nombre, 'nom'); n.appendChild(el('small', (s.c.activa ? '' : 'Pausada · ') + (s.cupones ? num(s.canjes) + ' de ' + num(s.cupones) + ' vinieron' : 'Nadie ha sacado cupón'))); f.appendChild(n);
+    var p = el('span', null, 'pista'), a = el('i'), b = el('u'); a.style.width = s.cupones / max * 100 + '%'; b.style.width = s.canjes / max * 100 + '%'; p.appendChild(a); p.appendChild(b); f.appendChild(p);
+    f.appendChild(el('span', s.cupones ? s.conv + ' % vino' : '—', 'n de')); f.appendChild(el('span', s.litros ? num(Math.round(s.litros)) + ' L' : '—', 'n')); f.appendChild(el('span', s.importe ? num(Math.round(s.importe)) + ' €' : '—', 'n'));
     v.appendChild(f);
-  }
-  filas.forEach(function (s) { fila(s.c.nombre, s.c.activa ? '' : 'pausada', s, true); });
-  if (filas.length > 1) fila('Total', '', t, false);
+  });
+  if (filas.length > 1) { var z = el('div', null, 'f sum'); z.appendChild(el('span', '')); z.appendChild(el('span', 'Total')); z.appendChild(el('span', '')); z.appendChild(el('span', t.conv + ' % vino', 'n de')); z.appendChild(el('span', num(Math.round(t.litros)) + ' L', 'n')); z.appendChild(el('span', num(Math.round(t.importe)) + ' €', 'n')); v.appendChild(z); }
+  else if (sel) { var q = el('button', '← Ver todos los comercios', 'mini ghost'); q.style.marginTop = '10px'; q.onclick = function () { $('fColab').value = ''; pintarTodo(); }; v.appendChild(q); }
+}
+/* ===== Acceso de solo lectura ===== */
+function accesoNuria(accion) {
+  google.script.run.withSuccessHandler(function (r) {
+    var v = $('dlg'); if (v) v.remove();
+    var d = el('div', null, 'dlg'), c = el('div'); d.id = 'dlg'; d.appendChild(c); document.body.appendChild(d); d.onclick = function (e) { if (e.target === d) d.remove(); };
+    c.appendChild(el('h2', 'Acceso de Nuria'));
+    c.appendChild(el('p', r.pin ? 'Con este PIN ve el panel, pero no puede canjear.' : 'Ahora no tiene acceso.', 'muted'));
+    if (r.pin) {
+      c.appendChild(el('div', r.pin, 'pin'));
+      var b = el('button', 'Copiar mensaje para enviárselo'); c.appendChild(b);
+      b.onclick = function () { var t = 'Hola, Nuria: ya puedes ver cómo van las colaboraciones aquí: ' + location.href.split(/[?#]/)[0] + '\nTu PIN es ' + r.pin + '.'; navigator.clipboard.writeText(t).then(function () { b.textContent = 'Copiado'; }, function () { b.textContent = 'No se pudo copiar'; }); };
+      var m = el('button', 'Cambiar el PIN', 'ghost'), q = el('button', 'Quitarle el acceso', 'ghost'); m.onclick = function () { accesoNuria('crear'); }; q.onclick = function () { accesoNuria('quitar'); }; c.appendChild(m); c.appendChild(q);
+    } else { var n = el('button', 'Crear PIN'); n.onclick = function () { accesoNuria('crear'); }; c.appendChild(n); }
+    var x = el('button', 'Cerrar', 'ghost'); x.onclick = function () { d.remove(); }; c.appendChild(x);
+  }).withFailureHandler(function (e) { aviso(e.message); }).accesoLectura(PIN, accion || 'ver');
 }
 function barrasH(id, datos, unidad) {
   var c = $(id), max = datos.reduce(function (m, d) { return Math.max(m, d[1]); }, 0); c.innerHTML = '';
@@ -456,7 +505,7 @@ function pintarHistorial() {
   if (!D) return;
   var L = limites(), idSel = $('fColab').value, est = $('hEstado').value, q = $('hBuscar').value.replace(/\D/g, '');
   var filas = D.cup.filter(function (c) {
-    return (!idSel || c.id === idSel) && (!est || c.estado === est) && (!q || c.cod.indexOf(q) >= 0) && (dentro(c.esc, L) || dentro(c.canje, L));
+    return (!idSel || c.id === idSel) && (!est || (est === 'RAROS' ? esRaro(c) : c.estado === est)) && (!q || c.cod.indexOf(q) >= 0) && (dentro(c.esc, L) || dentro(c.canje, L));
   }).sort(function (a, b) { return Math.max(b.esc || 0, b.canje || 0) - Math.max(a.esc || 0, a.canje || 0); });
   var t = $('hist'); t.innerHTML = '';
   var h = el('tr');
@@ -464,7 +513,7 @@ function pintarHistorial() {
     .forEach(function (x) { h.appendChild(el('th', x[0], x[1])); });
   t.appendChild(h);
   filas.slice(0, 500).forEach(function (c) {
-    var tr = el('tr');
+    var tr = el('tr', null, esRaro(c) ? 'raro' : '');
     tr.appendChild(el('td', c.cod)); tr.appendChild(el('td', D.nombre[c.id] || c.id)); tr.appendChild(el('td', fdt(c.esc)));
     var tdE = el('td'); tdE.appendChild(el('span', c.estado, 'pill p-' + c.estado)); tr.appendChild(tdE);
     tr.appendChild(el('td', fdt(c.canje))); tr.appendChild(el('td', c.dias == null ? '' : String(c.dias), 'n'));
