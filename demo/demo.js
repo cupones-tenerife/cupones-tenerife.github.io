@@ -1,5 +1,11 @@
 /* DEMO: sustituye a app.js. No se conecta a la hoja real; todo son datos inventados en memoria. */
 var DEMO_URL = 'https://cupones-tenerife.github.io/demo/';
+// ?comercio=ID: la misma demo con el nombre, el logo y los comercios reales. Solo lee: no crea cupones ni cuenta como escaneo.
+var DEMO_COMERCIO = (new URLSearchParams(location.search).get('comercio') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+function demoReal(fn, args, ok, ko) {
+  fetch('https://script.google.com/macros/s/AKfycbzgNa6bMNhzGr9789e8mH4UMdEwYkJ26itLybetPKZPJpABa1_5bpZjrw1MDQYMZwy4Rw/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow', credentials: 'omit' })
+    .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error); ok(j.r); }).catch(function (e) { if (ko) ko(e); });
+}
 var DEMO_LS = (function () { var m = { pin_admin: 'demo', pin_op: 'demo', estacion: 'BP Puerto de la Cruz' };
   if (/vuelta=2/.test(location.search)) m.extra_ejemplo = '1';
   return { getItem: function (k) { return k in m ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; } }; })();
@@ -53,6 +59,15 @@ var DEMO = (function () {
   Run.prototype.withSuccessHandler = function (g) { return new Run(g, this.ko); };
   Run.prototype.withFailureHandler = function (g) { return new Run(this.ok, g); };
   Object.keys(api).forEach(function (k) { Run.prototype[k] = function () { var a = arguments, s = this; setTimeout(function () { var r; try { r = api[k].apply(null, a); } catch (e) { if (s.ko) s.ko(e); return; } if (s.ok) s.ok(r); }, 250); }; });
+  if (DEMO_COMERCIO) {
+    DEMO_URL += 'cliente.html?comercio=' + DEMO_COMERCIO;
+    var ficha = null;
+    var conFicha = function () { var s = this; function sale() { if (s.ok) s.ok({ p: ficha, cupon: Object.assign(cupon(), { ver: DEMO_URL }) }); }
+      if (ficha) return setTimeout(sale, 250);
+      demoReal('vistaComercio', [DEMO_COMERCIO], function (r) { if (!r || !r.p) { if (s.ok) s.ok({ error: (r && r.error) || 'No se encuentra ese comercio.' }); return; } ficha = r.p; sale(); }, s.ko); };
+    Run.prototype.cuponCompleto = conFicha; Run.prototype.datosVer = conFicha;
+    Run.prototype.otrosComercios = function () { demoReal('otrosComercios', [DEMO_COMERCIO], this.ok, this.ko); };
+  }
   window.google = { script: { run: new Run() } };
   addEventListener('message', function (e) { if (e.source !== parent || !e.data || !e.data.demoCanjes) return; e.data.demoCanjes.forEach(marca); if (window.demoCambio) window.demoCambio(); });
   parent.postMessage({ demoListo: 1 }, '*');

@@ -85,6 +85,7 @@ body.oculto .h-d{display:block}
 </style>
 <div id="cargando" class="cargando"><div class="spin"></div><div data-t="cargando">Preparando tu descuento…</div></div>
 <div id="error" class="wrap" style="display:none;padding-top:60px"><div class="card center"><div style="font-size:42px">🎟️</div><h1 data-t="vaya">Vaya…</h1><p class="muted" id="errorTxt"></p></div></div>
+<div id="demoAviso" style="background:#1c2a1c;color:#fff;text-align:center;font-size:14px;font-weight:600;padding:9px 14px">Demostración: así lo ven los clientes. Este cupón no vale en caja.</div>
 <main id="principal" style="display:none">
 <div class="hero"><div class="idiomas"><button data-l="es" onclick="cambiarIdioma('es')">ES</button><button data-l="en" onclick="cambiarIdioma('en')">EN</button><button data-l="de" onclick="cambiarIdioma('de')">DE</button><button data-l="fr" onclick="cambiarIdioma('fr')">FR</button><button data-l="it" onclick="cambiarIdioma('it')">IT</button></div><div class="hero-in">
   <div class="logo ini" id="logo"><span id="logoIni"></span></div>
@@ -116,7 +117,7 @@ body.oculto .h-d{display:block}
     <!-- Solo en la demo: simula el canje en caja -->
     <button id="demoCanjear" type="button" style="margin-top:14px;background:#ffd200;color:#1c2a1c" onclick="demoCanjear()">Canjeado</button>
     <div id="demoNota" class="tip">Botón solo de la demo: púlsalo para ver qué le sale al cliente cuando la caja canjea su cupón.</div>
-    <button id="demoOtra" type="button" style="display:none;margin-top:14px;background:#eef2ee;color:#1c2a1c" onclick="location.href=location.pathname">Volver a empezar la demo</button>
+    <button id="demoOtra" type="button" style="display:none;margin-top:14px;background:#eef2ee;color:#1c2a1c" onclick="location.href=location.pathname+(DEMO_COMERCIO?'?comercio='+DEMO_COMERCIO:'')">Volver a empezar la demo</button>
     <div class="paso" id="paso" style="display:none" data-t="paso">Enséñalo en caja al pagar. Es personal y de un solo uso.</div>
     <button id="btnRecordar" class="btn recordar" style="display:none" data-t="recordar">📅 Recuérdamelo mañana</button>
     <button id="btnGuardar" class="guardar" style="display:none" onclick="guardarImagen()" data-t="guardar">📲 Guardar cupón en mi galería</button>
@@ -339,7 +340,7 @@ function otroCupon(c) {
   $('ahorra').style.display = 'none';
   var extra = null; try { extra = DEMO_LS.getItem('extra_' + id); } catch (e) {}
   if (usado && extra) return masComercios(id, c.estacion);
-  $('otroBtn').href = '?vuelta=2';
+  $('otroBtn').href = '?' + (DEMO_COMERCIO ? 'comercio=' + DEMO_COMERCIO + '&' : '') + 'vuelta=2';
   $('otroBtn').onclick = function () { if (usado) try { DEMO_LS.setItem('extra_' + id, c.codigo || '1'); } catch (e) {} };
   $('otro').style.display = 'block';
 }
@@ -438,7 +439,7 @@ function demoFin(){ $('demoCanjear').style.display='none';$('demoNota').style.di
 function demoCanjear(){
   $('demoCanjear').disabled=true;
   google.script.run.withSuccessHandler(function(){demoFin();VIGILA.mirar();}).withFailureHandler(function(){demoFin();VIGILA.mirar();})
-    .canjear('demo',DEMO.mio,'BP Puerto de la Cruz',{combustible:'Ultimate 98',litros:'30',importe:'42'},'QR');
+    .canjear('demo',DEMO.mio,(DATOS.estaciones&&DATOS.estaciones[0]&&DATOS.estaciones[0].n)||'BP Puerto de la Cruz',{combustible:'Ultimate 98',litros:'30',importe:'42'},'QR');
 }
 arrancar();
 
