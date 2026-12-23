@@ -20,9 +20,7 @@
 .scan-x{position:absolute;bottom:28px;left:20px;right:20px;width:auto}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="app.js"></script>
-<script src="resenas.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -86,15 +84,7 @@ function bloqueVenta(padre, obligatorio) {
   var lit = document.createElement('input'); lit.inputMode = 'decimal'; lit.placeholder = 'Ej. 32,5'; c1.appendChild(lit);
   linea(c2, 'Importe €', 'muted');
   var imp = document.createElement('input'); imp.inputMode = 'decimal'; imp.placeholder = 'Ej. 50,00'; c2.appendChild(imp);
-  v.nuevo = '';
-  linea(padre, '¿Es la primera vez que viene a esta BP?', 'muted');
-  var ch2 = document.createElement('div'); ch2.className = 'chips'; padre.appendChild(ch2);
-  [['Sí, es nuevo', 'SI'], ['No, ya venía', 'NO']].forEach(function (o) {
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = o[0];
-    b.onclick = function () { v.nuevo = v.nuevo === o[1] ? '' : o[1]; Array.prototype.forEach.call(ch2.children, function (x) { x.classList.toggle('on', x === b && !!v.nuevo); }); };
-    ch2.appendChild(b);
-  });
-  v.leer = function () { return { combustible: v.combustible, litros: lit.value, importe: imp.value, nuevo: v.nuevo }; };
+  v.leer = function () { return { combustible: v.combustible, litros: lit.value, importe: imp.value }; };
   v.campos = [lit, imp];
   return v;
 }
@@ -106,7 +96,7 @@ function litrosNum(t) { var n = Number(String(t || '').replace(',', '.').trim())
 function litrosRaros(boton, aviso, litros, importe) {
   var n = litrosNum(litros), e = litrosNum(importe), p = n && e ? e / n : 0;
   // Precio por litro imposible: casi siempre es un dato mal tecleado
-  if (p && (p < 0.9 || p > 2.3)) {
+  if (p && (p < 1.2 || p > 2.1)) {
     var k = n + '/' + e;
     if (boton.dataset.okPrecio === k) return false;
     boton.dataset.okPrecio = k;
@@ -185,23 +175,12 @@ function pintar(r, cod, metodo) {
       .withSuccessHandler(function (x) {
         res.innerHTML = ''; res.className = 'card ok';
         linea(res, '✔ Canjeado', 'res-t'); linea(res, 'Aplica: ' + x.oferta, 'oferta');
-        qrResena(res);
         $('cod').value = '';
         try { history.replaceState(null, '', location.pathname); } catch (e) {}
       })
       .withFailureHandler(function (err) { b.disabled = false; res.className = 'card ko'; res.innerHTML = ''; linea(res, err.message, 'res-t'); })
       .canjear(PIN, cod, EST, venta.leer(), metodo);
   };
-}
-
-// Tras el canje: QR para que el cliente deje su reseña en Google desde su móvil
-function qrResena(padre) {
-  var u = enlaceResena(EST, ''); if (!u || !window.qrcode) return;
-  var c = document.createElement('div'); c.style.cssText = 'background:#fff;border-radius:14px;padding:14px;margin-top:12px;text-align:center'; padre.appendChild(c);
-  var t = linea(c, '⭐ ¿Qué tal la experiencia?', ''); t.style.cssText = 'font-size:19px;font-weight:800';
-  linea(c, 'Enseña este QR al cliente para que deje su reseña en Google.', 'muted');
-  var q = qrcode(0, 'M'); q.addData(u); q.make();
-  var d = document.createElement('div'); d.style.cssText = 'width:200px;margin:8px auto 0'; d.innerHTML = q.createSvgTag({ cellSize: 5, margin: 3, scalable: true }); c.appendChild(d);
 }
 
 /* ---- Canje con foto ---- */

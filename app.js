@@ -4,7 +4,7 @@
 var API_URL = 'https://script.google.com/macros/s/AKfycbzgNa6bMNhzGr9789e8mH4UMdEwYkJ26itLybetPKZPJpABa1_5bpZjrw1MDQYMZwy4Rw/exec';
 
 (function () {
-  var FUNCIONES = ['cuponCompleto', 'datosVer', 'configCanje', 'entrar', 'comprobar', 'canjear', 'canjearFoto', 'datosPanel', 'accesoLectura', 'apuntarResena'];
+  var FUNCIONES = ['cuponCompleto', 'datosVer', 'configCanje', 'entrar', 'comprobar', 'canjear', 'canjearFoto', 'datosPanel', 'accesoLectura', 'apuntarResena', 'apuntarNuevo'];
 
   function llamar(fn, args, ok, ko, intento) {
     var ctrl = window.AbortController ? new AbortController() : null;
