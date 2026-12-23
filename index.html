@@ -42,7 +42,7 @@
 .whats{margin-top:10px;background:#fff;color:#128c4a;border:2px solid #25d366}
 .recordar{margin-top:16px;background:#ffd200;color:#1c2a1c;font-size:19px;font-weight:800;padding:17px;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(180,140,0,.28)}
 .ahorra{background:#fff6d6;border-radius:16px;padding:12px 14px;margin:0 0 12px}.ahorra b{display:block;font-size:21px;line-height:1.2;color:#1c2a1c}.ahorra span{display:block;font-size:14px;color:#6b5200;margin-top:4px}
-.otro{display:none;margin-top:14px;padding-top:14px;border-top:1px solid #dfe6df}.otro p{margin:0 0 10px;font-size:16px;color:#3d4a3d}.otro b{display:block;font-size:20px;margin-bottom:4px}.otro .est{background:#fff;color:#1c2a1c;font-weight:400;font-size:16px;text-align:left}.otro .est-ico{font-size:16px;font-weight:800;color:#fff}.otro>a{background:#ffd200;color:#1c2a1c;font-weight:800;font-size:18px}
+.otro{display:none;margin-top:14px;padding-top:14px;border-top:1px solid #dfe6df}.otro p{margin:0 0 10px;font-size:16px;color:#3d4a3d}.otro b{display:block;font-size:20px;margin-bottom:4px}.otro .est{background:#fff;color:#1c2a1c;font-weight:400;font-size:16px;text-align:left}.otro .est{gap:10px;padding:12px}.otro .est-go{white-space:normal;width:62px;text-align:center;line-height:1.2;padding:8px 6px}.otro .est-ico{width:40px;height:40px;font-size:16px;font-weight:800;color:#fff}.otro>a{background:#ffd200;color:#1c2a1c;font-weight:800;font-size:18px}
 .pill-cad.urgente{background:#ffe3df;color:#a3200f}
 .sec-t{font-size:17px;margin:22px 4px 10px;font-weight:700}
 .est{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;text-decoration:none;color:#1c2a1c;box-shadow:0 2px 10px rgba(0,0,0,.05);border:1px solid #e6ece6}
@@ -350,10 +350,10 @@ function masComercios(id, estacion) {
     function aqui(x) { return x.est.indexOf(estacion) >= 0 ? 0 : 1; }
     l.sort(function (a, b) { return aqui(a) - aqui(b); }).forEach(function (x) {
       var a = nodo('a', null, 'est'), ic = nodo('div', x.ini, 'est-ico'), tx = nodo('div', null, 'est-tx');
-      a.href = esHttps(x.web) ? x.web : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.n + ', Tenerife'); a.target = '_blank'; a.rel = 'noopener';
+      a.href = esHttps(x.maps) ? x.maps : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.n + ', Tenerife'); a.target = '_blank'; a.rel = 'noopener';
       ic.style.background = esHex(x.color) ? x.color : '#0a7d12';
-      tx.appendChild(nodo('b', x.n)); tx.appendChild(nodo('span', x.est.length > 2 ? T('valeN', x.est.length) : T('valeEn', x.est.join(' · '))));
-      a.appendChild(ic); a.appendChild(tx); a.appendChild(nodo('div', '›', 'est-go')); cont.appendChild(a);
+      tx.appendChild(nodo('b', x.n)); if (x.dir) tx.appendChild(nodo('span', '📍 ' + x.dir)); tx.appendChild(nodo('span', '⛽ ' + (x.est.length > 2 ? T('valeN', x.est.length) : T('valeEn', x.est.join(' · ')))));
+      a.appendChild(ic); a.appendChild(tx); a.appendChild(nodo('div', T('llegar'), 'est-go')); cont.appendChild(a);
     });
     $('masCom').style.display = 'block';
   }).withFailureHandler(function () {}).otrosComercios(id);
