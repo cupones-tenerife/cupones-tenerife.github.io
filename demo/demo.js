@@ -44,7 +44,7 @@ var DEMO = (function () {
       return { estado: e, colab: k.nombre, oferta: k.oferta, escaneo: f(c[2]), caduca: f(c[3]), canje: c[5] ? f(c[5]) : '', estacion: c[6] }; },
     canjear: function (pin, cod, est, v, met) { canjear(cod, est, v, met); return { oferta: OFERTA }; },
     canjearFoto: function (pin, cod, est, v, fecha) { var c = canjear(cod, est, v, 'FOTO'); return { colab: col(c[1]).nombre, fecha: f(fecha) }; },
-    apuntarResena: function () { return true; }, accesoLectura: function (p, a) { return { pin: a === 'quitar' ? '' : '000000' }; },
+    apuntarNuevo: function (cod, v) { var c = busca(cod); if (c) c[13] = v; return true; }, apuntarResena: function () { return true; }, accesoLectura: function (p, a) { return { pin: a === 'quitar' ? '' : '000000' }; },
     datosPanel: function () { return { ahora: Date.now(), colabs: colabs, cupones: cupones, escaneos: escaneos, estaciones: EST, combustibles: COMB, canjeUrl: '' }; }
   };
   function Run(ok, ko) { this.ok = ok; this.ko = ko; }
