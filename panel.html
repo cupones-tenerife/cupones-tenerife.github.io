@@ -59,6 +59,7 @@ body.lectura .solo-gestora{display:none!important}
 @media(max-width:760px){.barra{gap:6px}.barra .menu{position:absolute;top:14px;right:16px}.barra .tabs{flex:1}.barra .tab{flex:1}.barra .tab{padding:8px 9px;font-size:14px}.claves{gap:0;background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.06);overflow:hidden}.claves li{box-shadow:none;border-radius:0;border-top:1px solid #e6ece6}.claves li:first-child{border:0}.barra .tabs{flex-wrap:nowrap}.menu summary{padding:13px 12px;font-size:14px}.totales{padding:20px}.filtros select{flex:1 1 100%}.fechas{flex-wrap:wrap}
 .vis button.f,.vis div.f{grid-template-columns:40px minmax(0,1fr) auto auto;gap:4px 12px}.vis .pista{grid-column:2/-1;grid-row:2;height:12px}.vis .pista i,.vis .pista u{height:12px}.vis .ins{grid-row:1/3}.vis .de{display:none}.vis .sum>:empty{display:none}.vis div.sum{grid-template-columns:minmax(0,1fr) auto auto}}
 .desde{margin:0 0 12px;font-size:16px;line-height:1.4;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.28)}
+.msj{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px}.msj button{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -550,6 +551,11 @@ function pintarHistorial() {
   $('histNota').textContent = filas.length > 500 ? 'Mostrando 500 de ' + num(filas.length) + '. El histórico completo está en la hoja «Cupones».' : num(filas.length) + ' cupones.';
 }
 
+function textoClientes(c, idioma) {
+  var u = Number(c.ctsU) || 0, n = Number(c.ctsN) || 0, eur = (u * 50 / 100).toFixed(2);
+  if (idioma === 'en') return ['⛽ *Fuel discount for you, thanks to ' + c.nombre + '*', '', '💰 Save up to €' + eur + ' on a full tank (example: 50 litres of Ultimate).', '• ' + u + ' cents/L off Ultimate 98 and Ultimate Diesel', '• ' + n + ' cents/L off 95 petrol and diesel', '', '👉 Get your coupon here: ' + c.url, '', 'Free and no sign-up. It shows you which BP station to go to. Show it at the till when you pay.'].join('\n');
+  return ['⛽ *Tienes descuento en carburante gracias a ' + c.nombre + '*', '', '💰 Ahorra hasta ' + eur.replace('.', ',') + ' € al llenar el depósito (ejemplo: 50 litros de Ultimate).', '• ' + u + ' céntimos por litro en Ultimate 98 y Ultimate Diésel', '• ' + n + ' céntimos por litro en Gasolina 95 y Diésel', '', '👉 Saca aquí tu cupón: ' + c.url, '', 'Es gratis y sin registrarte. Al abrirlo te dice en qué estación BP vale. Enséñalo en caja al pagar.'].join('\n');
+}
 function pintarCarteles() {
   var cont = $('carteles'); cont.innerHTML = '';
   D.colabs.forEach(function (c) {
@@ -558,6 +564,14 @@ function pintarCarteles() {
     card.appendChild(el('div', c.oferta, 'muted'));
     if (/^https:\/\//.test(c.url) && window.qrcode) {
       try { var q = qrcode(0, 'M'); q.addData(c.url); q.make(); var img = el('img'); img.src = q.createDataURL(12, 4); img.alt = 'QR ' + c.nombre; card.appendChild(img); } catch (e) {}
+    }
+    // Mensaje listo para que el comercio lo mande a sus clientes o grupos (23/12/2026)
+    if (c.activa) {
+      card.appendChild(el('p', 'Mensaje para que lo manden a sus clientes:', 'muted small solo-gestora'));
+      var fw = el('div', null, 'msj solo-gestora');
+      [['WhatsApp', 'es'], ['En inglés', 'en']].forEach(function (x) { var b = el('button', x[0], 'mini' + (x[1] === 'es' ? '' : ' ghost')); b.onclick = function () { window.open('https://wa.me/?text=' + encodeURIComponent(textoClientes(c, x[1])), '_blank'); }; fw.appendChild(b); });
+      var bc = el('button', 'Copiar', 'mini ghost'); bc.onclick = function () { navigator.clipboard.writeText(textoClientes(c, 'es')).then(function () { bc.textContent = 'Copiado ✔'; setTimeout(function () { bc.textContent = 'Copiar'; }, 2000); }); }; fw.appendChild(bc);
+      card.appendChild(fw);
     }
     var a = el('a', 'Probar como cliente'); a.href = c.url; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
     cont.appendChild(card);
