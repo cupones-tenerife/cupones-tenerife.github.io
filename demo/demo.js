@@ -1,6 +1,7 @@
 /* DEMO: sustituye a app.js. No se conecta a la hoja real; todo son datos inventados en memoria. */
 var DEMO_URL = 'https://cupones-tenerife.github.io/demo/';
 var DEMO_LS = (function () { var m = { pin_admin: 'demo', pin_op: 'demo', estacion: 'BP Puerto de la Cruz' };
+  if (/vuelta=2/.test(location.search)) m.extra_ejemplo = '1';
   return { getItem: function (k) { return k in m ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; } }; })();
 var DEMO = (function () {
   var DIA = 86400000, ahora = Date.now(), n = 7;
@@ -36,6 +37,7 @@ var DEMO = (function () {
     var m = { cod: cod, est: est, comb: v.combustible, nuevo: v.nuevo, lit: dec(v.litros), imp: dec(v.importe), met: met, t: Date.now() }; marca(m); parent.postMessage({ demoCanje: m }, '*'); return c; }
   var api = {
     cuponCompleto: function () { return { p: comercio(), cupon: cupon() }; },
+    otrosComercios: function (id) { return colabs.filter(function (c) { return c.id !== id; }).map(function (c) { return { n: c.nombre, ini: c.nombre.slice(0, 2).toUpperCase(), color: c.color, web: '', est: [c.est] }; }); },
     datosVer: function () { return { p: comercio(), cupon: cupon() }; },
     configCanje: function () { return { estaciones: EST, combustibles: COMB }; },
     entrar: function () { return true; },
