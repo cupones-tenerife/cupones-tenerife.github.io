@@ -573,6 +573,7 @@ function pintarCarteles() {
       var bc = el('button', 'Copiar', 'mini ghost'); bc.onclick = function () { navigator.clipboard.writeText(textoClientes(c, 'es')).then(function () { bc.textContent = 'Copiado ✔'; setTimeout(function () { bc.textContent = 'Copiar'; }, 2000); }); }; fw.appendChild(bc);
       card.appendChild(fw);
     }
+    if (c.activa) { var dm = el('a', 'Demo para enseñársela al comercio', 'solo-gestora'); dm.href = 'demo/cliente.html?comercio=' + encodeURIComponent(c.id); dm.target = '_blank'; dm.rel = 'noopener'; dm.style.cssText = 'display:block;margin-bottom:10px'; card.appendChild(dm); }
     var a = el('a', 'Probar como cliente'); a.href = c.url; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
     cont.appendChild(card);
   });
