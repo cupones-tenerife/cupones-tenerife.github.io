@@ -37,7 +37,7 @@ var DEMO = (function () {
     var m = { cod: cod, est: est, comb: v.combustible, nuevo: v.nuevo, lit: dec(v.litros), imp: dec(v.importe), met: met, t: Date.now() }; marca(m); parent.postMessage({ demoCanje: m }, '*'); return c; }
   var api = {
     cuponCompleto: function () { return { p: comercio(), cupon: cupon() }; },
-    otrosComercios: function (id) { return colabs.filter(function (c) { return c.id !== id; }).map(function (c) { return { n: c.nombre, ini: c.nombre.slice(0, 2).toUpperCase(), color: c.color, web: '', est: [c.est] }; }); },
+    otrosComercios: function (id) { return colabs.filter(function (c) { return c.id !== id; }).map(function (c) { return { n: c.nombre, ini: c.nombre.slice(0, 2).toUpperCase(), color: c.color, dir: 'Calle de ejemplo, 1 · Tenerife', maps: 'https://www.google.com/maps/search/?api=1&query=Tenerife', est: [c.est] }; }); },
     datosVer: function () { return { p: comercio(), cupon: cupon() }; },
     configCanje: function () { return { estaciones: EST, combustibles: COMB }; },
     entrar: function () { return true; },
