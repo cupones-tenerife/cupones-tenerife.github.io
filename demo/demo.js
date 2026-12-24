@@ -59,9 +59,18 @@ var DEMO = (function () {
   Run.prototype.withSuccessHandler = function (g) { return new Run(g, this.ko); };
   Run.prototype.withFailureHandler = function (g) { return new Run(this.ok, g); };
   Object.keys(api).forEach(function (k) { Run.prototype[k] = function () { var a = arguments, s = this; setTimeout(function () { var r; try { r = api[k].apply(null, a); } catch (e) { if (s.ko) s.ko(e); return; } if (s.ok) s.ok(r); }, 250); }; });
+  // Propuestas: comercios a los que se les enseña la demo antes de cerrar la colaboración. No están en la hoja, ni en el panel, ni en la lista.
+  var PROPUESTAS = {
+    fisiomov: { nombre: 'Fisiomov', ini: 'FI', color: '#0b6e78', est: [['BP El Ramal', 'C/ Carmenaty, 14 (Travesía Ramal) · 38300 La Orotava']] }
+  };
   if (DEMO_COMERCIO) {
     DEMO_URL += 'cliente.html?comercio=' + DEMO_COMERCIO;
-    var ficha = null;
+    var ficha = null, pro = Object.prototype.hasOwnProperty.call(PROPUESTAS, DEMO_COMERCIO) ? PROPUESTAS[DEMO_COMERCIO] : null;
+    if (pro) {
+      ficha = { nombre: pro.nombre, ini: pro.ini, color: pro.color, sobre: '#ffffff', logo: pro.logo || '', oferta: OFERTA, ocultable: false, aviso: '', web: '', mensaje: '',
+        estaciones: pro.est.map(function (e) { return { n: e[0], d: e[1], maps: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e[0] + ', ' + e[1]) }; }) };
+      window.DEMO_PROPUESTA = pro.nombre;
+    }
     var conFicha = function () { var s = this; function sale() { if (s.ok) s.ok({ p: ficha, cupon: Object.assign(cupon(), { ver: DEMO_URL }) }); }
       if (ficha) return setTimeout(sale, 250);
       demoReal('vistaComercio', [DEMO_COMERCIO], function (r) { if (!r || !r.p) { if (s.ok) s.ok({ error: (r && r.error) || 'No se encuentra ese comercio.' }); return; } ficha = r.p; sale(); }, s.ko); };
