@@ -4,7 +4,7 @@
 var API_URL = 'https://script.google.com/macros/s/AKfycbzgNa6bMNhzGr9789e8mH4UMdEwYkJ26itLybetPKZPJpABa1_5bpZjrw1MDQYMZwy4Rw/exec';
 
 (function () {
-  var FUNCIONES = ['cuponCompleto', 'datosVer', 'configCanje', 'entrar', 'comprobar', 'canjear', 'canjearFoto', 'datosPanel', 'accesoLectura', 'apuntarResena', 'apuntarNuevo', 'otrosComercios', 'logoComercio', 'ticketsPendientes', 'subirTicket'];
+  var FUNCIONES = ['cuponCompleto', 'datosVer', 'configCanje', 'entrar', 'comprobar', 'canjear', 'canjearFoto', 'datosPanel', 'accesoLectura', 'apuntarResena', 'apuntarNuevo', 'otrosComercios', 'logoComercio', 'ticketsPendientes', 'subirTicket', 'gestionPin', 'generarPin'];
 
   function llamar(fn, args, ok, ko, intento) {
     var ctrl = window.AbortController ? new AbortController() : null;
@@ -21,7 +21,8 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbzgNa6bMNhzGr9789e8mH4UMd
       .then(function (r) { return r.json(); })
       .then(function (j) {
         clearTimeout(t);
-        if (j && j.ok) { if (ok) ok(j.r); }
+        // Fuera de esta cadena: un fallo al pintar la pantalla no debe parecer falta de conexión ni repetir el envío
+        if (j && j.ok) { if (ok) setTimeout(function () { ok(j.r); }, 0); }
         else if (ko) ko(new Error((j && j.error) || 'Error inesperado.'));
       })
       .catch(function () {

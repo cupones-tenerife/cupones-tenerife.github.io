@@ -44,7 +44,7 @@
       <div class="muted" id="estTxt" style="font-weight:600"></div>
       <button id="btnCam" class="cam" type="button" onclick="abrirScan()">📷 Escanear QR del cliente</button>
       <p class="muted small" id="camMsg" style="margin:6px 0 0"></p>
-      <label class="muted" style="margin-top:12px">O escribe el número del cupón</label>
+      <label class="muted" style="margin-top:12px">O escribe el número del cupón o el PIN</label>
       <input id="cod" class="big" inputmode="numeric" autocomplete="off" placeholder="000 000" maxlength="7">
       <button id="btnComp" onclick="comprobar('MANUAL')">Comprobar</button>
     </div>
@@ -147,7 +147,8 @@ function consultar(s) {
       if (r.estado !== 'VALIDO') { SES = null; return pintarNo(r); }
       s.r = r; $('res').className = 'card ok'; s.cab.innerHTML = '';
       linea(s.cab, '✅ Cupón válido', 'res-t'); linea(s.cab, r.oferta, 'oferta');
-      linea(s.cab, 'Origen: ' + r.colab + ' · escaneado el ' + r.escaneo + ' · caduca el ' + r.caduca, 'muted');
+      if (r.fijo) linea(s.cab, '🔑 PIN de ' + r.colab + '. Antes de canjear, comprueba que es cliente suyo: por ejemplo, con la llave o el contrato.', 'res-t').style.fontSize = '17px';
+      else linea(s.cab, 'Origen: ' + r.colab + ' · escaneado el ' + r.escaneo + ' · caduca el ' + r.caduca, 'muted');
       s.b.style.display = 'block';
     })
     .withFailureHandler(function (err) {
@@ -163,24 +164,26 @@ function pintarNo(r) {
   var res = $('res'); res.innerHTML = '';
   if (r.estado === 'NO_EXISTE') { res.className = 'card ko'; linea(res, '❌ Código no válido', 'res-t'); linea(res, 'No existe ningún cupón con ese número. Revisa que esté bien escrito.', 'muted'); return; }
   if (r.estado === 'CANJEADO') { res.className = 'card ko'; linea(res, '❌ Ya canjeado', 'res-t'); linea(res, 'Se usó el ' + r.canje + ' en ' + r.estacion + '.', 'muted'); linea(res, 'Origen: ' + r.colab + ' · escaneado el ' + r.escaneo, 'muted'); return; }
-  if (r.estado === 'CADUCADO') { res.className = 'card warn'; linea(res, '⚠️ Cupón caducado', 'res-t'); linea(res, 'Caducó el ' + r.caduca + '. Origen: ' + r.colab + '.', 'muted'); return; }
+  if (r.estado === 'CADUCADO') { res.className = 'card warn'; linea(res, r.fijo ? '⚠️ PIN caducado' : '⚠️ Cupón caducado', 'res-t'); linea(res, 'Caducó el ' + r.caduca + '. Origen: ' + r.colab + '.', 'muted'); return; }
   res.className = 'card warn'; linea(res, '⚠️ No vale en esta estación', 'res-t'); linea(res, 'Este cupón de ' + r.colab + ' solo vale en: ' + r.validoEn + '.', 'muted');
 }
 function confirmar(s) {
   SES = null;
+  // PIN fijo de un comercio: cada uso se guarda con su propio número, para poder subir el ticket de ese canje
+  var fijo = s.r.fijo ? s.cod : ''; if (fijo) s.cod = ('00000' + Math.floor(Math.random() * 1000000)).slice(-6);
   var ref = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   var res = $('res'); res.innerHTML = ''; res.className = 'card ok';
   linea(res, '✔ Cupón canjeado', 'res-t'); linea(res, 'Hazle el descuento: ' + s.r.oferta, 'oferta');
   var st = linea(res, '⏳ Guardando…', 'muted'); st.id = 'g_' + ref;
   var f = document.createElement('button'); f.className = 'cam'; f.textContent = '📷 Foto del ticket'; f.style.marginTop = '12px'; res.appendChild(f);
-  f.onclick = function () { pedirFoto(s.cod); };
+  f.onclick = function () { pedirFoto(res.dataset.cod); };
   var b = document.createElement('button'); b.className = 'sec'; b.textContent = 'Luego · siguiente cupón'; b.style.marginTop = '10px'; res.appendChild(b);
   b.onclick = function () { res.style.display = 'none'; $('cod').value = ''; $('cod').focus(); };
   res.dataset.cod = s.cod;
   $('cod').value = '';
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
-  var l = pendientes(); l.push({ ref: ref, cod: s.cod, est: EST, venta: { rapido: true, ref: ref }, metodo: s.metodo, t: Date.now() }); guardarPendientes(l);
-  TICKETS = TICKETS.filter(function (x) { return x.cod !== s.cod; }); TICKETS.unshift({ cod: s.cod, canje: fdt(Date.now()), ms: Date.now() }); pintarTickets();
+  var l = pendientes(); l.push({ ref: ref, cod: s.cod, est: EST, pin: fijo, venta: { rapido: true, ref: ref, cod: s.cod }, metodo: s.metodo, t: Date.now() }); guardarPendientes(l);
+  TICKETS = TICKETS.filter(function (x) { return x.cod !== s.cod; }); TICKETS.unshift({ cod: s.cod, canje: fdt(Date.now()), ms: Date.now(), nom: s.r.colab }); pintarTickets();
   enviarPendientes();
 }
 
@@ -203,7 +206,7 @@ function pintarTickets() {
   TICKETS.forEach(function (x) {
     var f = FOTOS[x.cod], b = document.createElement('button'); b.type = 'button'; b.className = 'tk';
     var t = document.createElement('span'); t.className = 'tk-c'; t.textContent = bonito(x.cod); b.appendChild(t);
-    var d = document.createElement('span'); d.className = 'tk-d'; d.textContent = f ? (f.fallo ? 'Sin conexión: se reintenta solo' : 'Subiendo foto…') : String(x.canje).replace(/^(\d\d\/\d\d)\/\d{4},?/, '$1'); b.appendChild(d);
+    var d = document.createElement('span'); d.className = 'tk-d'; d.textContent = f ? (f.fallo ? 'Sin conexión: se reintenta solo' : 'Subiendo foto…') : (x.nom ? x.nom + ' · ' : '') + String(x.canje).replace(/^(\d\d\/\d\d)\/\d{4},?/, '$1'); b.appendChild(d);
     var g = document.createElement('span'); g.textContent = f ? '⏳' : '📷'; b.appendChild(g);
     b.disabled = !!f; b.onclick = function () { pedirFoto(x.cod); };
     cont.appendChild(b);
@@ -270,7 +273,15 @@ function enviarPendientes() {
     if (ENVIANDO[x.ref]) return; ENVIANDO[x.ref] = true;
     var st = function () { return $('g_' + x.ref); };
     google.script.run
-      .withSuccessHandler(function () { delete ENVIANDO[x.ref]; quitarPendiente(x.ref); if (st()) st().textContent = '✔ Guardado'; enviarFotos(); })
+      .withSuccessHandler(function (d) {
+        if (d && d.cod && d.cod !== x.cod) { // el servidor ha tenido que usar otro número
+          TICKETS.forEach(function (t) { if (t.cod === x.cod) t.cod = d.cod; });
+          if (FOTOS[x.cod]) { FOTOS[d.cod] = FOTOS[x.cod]; delete FOTOS[x.cod]; }
+          if ($('res').dataset.cod === x.cod) $('res').dataset.cod = d.cod;
+          if (FOTO_COD === x.cod) FOTO_COD = d.cod;
+          pintarTickets();
+        }
+        delete ENVIANDO[x.ref]; quitarPendiente(x.ref); if (st()) st().textContent = '✔ Guardado'; enviarFotos(); })
       .withFailureHandler(function (err) {
         delete ENVIANDO[x.ref];
         if (pinMalo(err)) return volverAlLogin(err.message + ' Hay un canje por guardar: entra otra vez y se envía solo.');
@@ -282,11 +293,11 @@ function enviarPendientes() {
         quitarPendiente(x.ref); delete FOTOS[x.cod]; TICKETS = TICKETS.filter(function (y) { return y.cod !== x.cod; }); pintarTickets();
         if (st()) { st().parentNode.className = 'card ko'; st().parentNode.style.display = 'none'; }
         var a = linea($('avisos'), '', 'card ko');
-        linea(a, '❌ El cupón ' + bonito(x.cod) + ' no se ha canjeado', 'res-t'); linea(a, err.message, 'muted');
+        linea(a, '❌ El ' + (x.pin ? 'PIN ' : 'cupón ') + bonito(x.pin || x.cod) + ' no se ha canjeado', 'res-t'); linea(a, err.message, 'muted');
         var b = document.createElement('button'); b.className = 'mini'; b.textContent = 'Entendido'; b.onclick = function () { a.remove(); }; a.appendChild(b);
         scrollTo({ top: 0, behavior: 'smooth' });
       })
-      .canjear(PIN, x.cod, x.est, x.venta, x.metodo);
+      .canjear(PIN, x.pin || x.cod, x.est, x.venta, x.metodo);
   });
 }
 setInterval(function () { enviarPendientes(); enviarFotos(); }, 15000);

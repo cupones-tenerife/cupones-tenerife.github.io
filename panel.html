@@ -60,6 +60,9 @@ body.lectura .solo-gestora{display:none!important}
 .vis button.f,.vis div.f{grid-template-columns:40px minmax(0,1fr) auto auto;gap:4px 12px}.vis .pista{grid-column:2/-1;grid-row:2;height:12px}.vis .pista i,.vis .pista u{height:12px}.vis .ins{grid-row:1/3}.vis .de{display:none}.vis .sum>:empty{display:none}.vis div.sum{grid-template-columns:minmax(0,1fr) auto auto}}
 .desde{margin:0 0 12px;font-size:16px;line-height:1.4;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.28)}
 .msj{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px}.msj button{width:auto;margin:0}
+@media(max-width:430px){.barra .tabs .tab{padding-left:8px!important;padding-right:8px!important;font-size:13.5px!important}}
+@media(max-width:380px){.barra .tabs .tab{padding-left:5px!important;padding-right:5px!important;font-size:12.5px!important}}
+.pinc{max-width:560px}.pinn{font-size:44px;font-weight:800;letter-spacing:3px;color:#0a5c10;line-height:1.1;margin:10px 0 4px}.pinf{border-top:1px solid #dfe6df;padding-top:14px;margin-top:14px}.pinf>b{font-size:18px}.pinb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pinb>*{width:auto;flex:1 1 auto;margin:0}
 </style>
 </head>
 <body>
@@ -78,6 +81,7 @@ body.lectura .solo-gestora{display:none!important}
         <button class="tab" data-t="historial">Cupones</button>
         <button class="tab" data-t="carteles">Carteles</button>
         <button class="tab solo-gestora" data-t="canjear">Canjear</button>
+        <button class="tab solo-gestora" data-t="pin">PIN</button>
       </div>
       <details class="menu" id="menu"><summary>Más</summary><div>
         <button onclick="descargarExcel()">Descargar Excel</button>
@@ -139,6 +143,26 @@ body.lectura .solo-gestora{display:none!important}
       <p class="muted small">Registra aquí un canje igual que en la caja: escanea el QR del cliente o teclea los 6 números. La primera vez elige la estación.</p>
       <iframe id="frCanje" title="Canjear cupón" allow="camera" style="width:100%;height:1100px;border:0;border-radius:16px;background:#fff"></iframe>
     </div>
+    <div id="t-pin" class="solo-gestora" style="display:none">
+      <div class="card pinc">
+        <h2>Dar un PIN a alguien</h2>
+        <p class="muted">Un solo uso, 15 días. Mándalo por WhatsApp o dilo de palabra: en caja lo escriben como un cupón.</p>
+        <label class="muted small">¿Para quién es?</label>
+        <select id="pinDe"></select>
+        <button id="btnPin" onclick="generarUnPin()">Generar PIN</button>
+        <div id="pinRes"></div>
+      </div>
+      <div class="card pinc">
+        <h2>PIN fijo de un comercio</h2>
+        <p class="muted">El comercio se lo apunta a todos sus clientes y vale muchas veces. Cambia solo el día 1 de cada mes y te llega un correo para que se lo pases. El anterior sigue valiendo 15 días.</p>
+        <div id="fijos"></div>
+        <details style="margin-top:14px"><summary>Crear PIN fijo para otro comercio</summary>
+          <select id="fijoDe" style="margin-top:10px"></select>
+          <button class="ghost" onclick="pinFijo('cambiar', $('fijoDe').value)">Crear PIN fijo</button>
+        </details>
+        <p id="fijoMsg" style="font-weight:600;color:#a3200f;margin:10px 0 0"></p>
+      </div>
+    </div>
     <div id="t-carteles" style="display:none">
       <p class="muted">Cada comercio tiene su QR. Mantén pulsado (o clic derecho) sobre el QR para guardarlo e imprimirlo en el cartel.</p>
       <div class="grid" id="carteles"></div>
@@ -167,12 +191,57 @@ function ponerPeriodo(p) {
   if (p === 'mes') { var h = new Date(); $('fDesde').value = isoDia(new Date(h.getFullYear(), h.getMonth(), 1).getTime()); $('fHasta').value = isoDia(Date.now()); pintarTodo(); }
   else rango(Number(p));
 }
+/* ---- PIN de un solo uso y PIN fijo por comercio (01/01/2027) ---- */
+function bonito(p) { return p.slice(0, 3) + ' ' + p.slice(3); }
+function waBoton(texto, rotulo) { var a = el('a', rotulo || 'Enviar por WhatsApp', 'btn'); a.href = 'https://wa.me/?text=' + encodeURIComponent(texto); a.target = '_blank'; a.rel = 'noopener'; return a; }
+function copiarBoton(texto) { var b = el('button', 'Copiar mensaje', 'ghost'); b.onclick = function () { navigator.clipboard.writeText(texto).then(function () { b.textContent = '✔ Copiado'; setTimeout(function () { b.textContent = 'Copiar mensaje'; }, 2000); }); }; return b; }
+function abrirPin() {
+  ['pinDe', 'fijoDe'].forEach(function (id) {
+    var s = $(id), v = s.value || (id === 'pinDe' ? 'abigail' : ''); s.innerHTML = '';
+    D.colabs.filter(function (c) { return c.activa; }).forEach(function (c) { s.appendChild(new Option(c.id === 'abigail' ? 'Para quien yo quiera (Abigaíl)' : c.nombre, c.id)); });
+    if (v) s.value = v;
+  });
+  pinFijo('ver');
+}
+function generarUnPin() {
+  var b = $('btnPin'), r = $('pinRes'); b.disabled = true; b.textContent = 'Generando…'; r.innerHTML = '';
+  function fin() { b.disabled = false; b.textContent = 'Generar otro PIN'; }
+  google.script.run.withSuccessHandler(function (d) {
+    fin();
+    var t = '⛽ Tienes un descuento en carburante en BP.\n\nTu PIN: *' + bonito(d.codigo) + '*\n\nDíselo al empleado antes de pagar.\n💰 ' + d.oferta + '\n📍 ' + d.estaciones.join(', ') + '\n📅 Hasta el ' + d.caduca + '. Vale una vez.\n\nVer el cupón y cómo llegar: ' + d.ver;
+    r.appendChild(el('div', bonito(d.codigo), 'pinn')); r.appendChild(el('p', 'Hasta el ' + d.caduca + ' · ' + d.estaciones.join(', '), 'muted'));
+    var w = el('div', null, 'pinb'); w.appendChild(waBoton(t)); w.appendChild(copiarBoton(t)); r.appendChild(w);
+  }).withFailureHandler(function (e) { fin(); r.appendChild(el('p', e.message)); }).generarPin(PIN, $('pinDe').value);
+}
+function pinFijo(accion, id) {
+  var cont = $('fijos'), msg = $('fijoMsg'); msg.textContent = '';
+  if (!cont.children.length || accion !== 'ver') { cont.innerHTML = ''; cont.appendChild(el('p', accion === 'ver' ? 'Cargando…' : 'Guardando…', 'muted')); }
+  google.script.run.withSuccessHandler(function (l) {
+    cont.innerHTML = '';
+    if (!l.length) cont.appendChild(el('p', 'Todavía no hay ninguno.', 'muted'));
+    l.forEach(function (p) {
+      var d = el('div', null, 'pinf'); d.appendChild(el('b', p.nombre)); d.appendChild(el('div', bonito(p.pin), 'pinn'));
+      d.appendChild(el('p', p.lugar + ' · desde el ' + fd(p.desde) + (p.anterior ? ' · el anterior (' + bonito(p.anterior) + ') vale hasta el ' + fd(p.hasta) : ''), 'muted'));
+      var w = el('div', null, 'pinb'); w.appendChild(waBoton(p.texto, 'Pasárselo por WhatsApp')); w.appendChild(copiarBoton(p.texto)); d.appendChild(w);
+      var w2 = el('div', null, 'pinb');
+      dosToques(w2, 'Cambiarlo ahora', 'Toca otra vez para cambiarlo', function () { pinFijo('cambiar', p.id); });
+      dosToques(w2, 'Apagarlo', 'Toca otra vez: dejará de valer', function () { pinFijo('quitar', p.id); });
+      d.appendChild(w2); cont.appendChild(d);
+    });
+  }).withFailureHandler(function (e) { cont.innerHTML = ''; msg.textContent = e.message; }).gestionPin(PIN, accion, id || '');
+}
+function dosToques(padre, texto, seguro, hacer) {
+  var b = el('button', texto, 'ghost'), t = null;
+  b.onclick = function () { if (t) { clearTimeout(t); t = null; hacer(); return; } b.textContent = seguro; t = setTimeout(function () { t = null; b.textContent = texto; }, 4000); };
+  padre.appendChild(b);
+}
 function irA(t) { document.querySelector('.tab[data-t="' + t + '"]').click(); scrollTo(0, 0); }
 document.addEventListener('click', function (e) { var m = $('menu'); if (m.open && (!m.contains(e.target) || e.target.tagName === 'BUTTON')) m.open = false; });
 document.querySelectorAll('.tab[data-t]').forEach(function (b) {
   b.onclick = function () {
     document.querySelectorAll('.tab[data-t]').forEach(function (x) { x.classList.toggle('on', x === b); });
-    ['resumen', 'historial', 'carteles', 'canjear'].forEach(function (t) { $('t-' + t).style.display = (t === b.dataset.t) ? 'block' : 'none'; });
+    if (b.dataset.t === 'pin') abrirPin();
+    ['resumen', 'historial', 'carteles', 'canjear', 'pin'].forEach(function (t) { $('t-' + t).style.display = (t === b.dataset.t) ? 'block' : 'none'; });
     var vistaDatos = b.dataset.t !== 'canjear';
     document.querySelector('.filtros').style.display = vistaDatos ? '' : 'none';
     if (b.dataset.t === 'canjear') abrirCanje();
