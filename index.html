@@ -478,6 +478,18 @@ function nuevoNumero() {
 }
 function diaCanarias(dias) { return new Date(Date.now() + dias * 86400000).toLocaleDateString('es-ES', { timeZone: 'Atlantic/Canary', day: '2-digit', month: '2-digit', year: 'numeric' }); }
 
+// Clientes nuevos: hasta 4 descuentos por móvil (uno por estación, 01/01/2027) y uno al día,
+// para que recargar la página al volver de la reseña no gaste otro. Devuelve true si le toca uno nuevo.
+var MAX_NUEVOS = 4;
+function otraBienvenida(c) {
+  if (!c || c.estado !== 'CANJEADO') return false;
+  var l = []; try { l = JSON.parse(leeLS('nuevos_usados') || '[]') || []; } catch (e) {}
+  if (l.indexOf(c.codigo) < 0) { l.push(c.codigo); ponLS('nuevos_usados', JSON.stringify(l)); }
+  if (l.length >= MAX_NUEVOS || String(c.canje || '').slice(0, 10) === diaCanarias(0)) return false;
+  ponLS('cupon_nuevos', null); ponLS('prop_nuevos', null);
+  return true;
+}
+
 function verCupon(codigo, id) {
   VER = codigo;
   var loc = id && datosLocales(id);
@@ -490,6 +502,7 @@ function verCupon(codigo, id) {
         return mostrarError(r.error);
       }
       var c = r.cupon; COLAB_VER = (c && c.id) || '';
+      if (ID === 'nuevos' && id === 'nuevos' && otraBienvenida(c)) { VER = ''; COLAB_VER = ''; return pedirCupon(); }
       pintarServidor(r.p); mostrarPrincipal(); pedirLogo(COLAB_VER);
       if (c.estado === 'CANJEADO' || c.estado === 'CADUCADO') { leerOculto(); aplicarOculto(); }
       if (c.estado === 'CANJEADO') { $('estado').textContent = T('usado', c.canje, c.estacion ? T('en') + c.estacion : ''); pedirOpinion(c); }
@@ -532,7 +545,7 @@ function arrancar() {
     return verCupon(VER, id);
   }
   if (!ID) return mostrarError(T('sinid'));
-  // Clientes nuevos: un solo cupón por móvil. Si ya tiene uno, se le enseña ese (usado o no), no otro.
+  // Clientes nuevos: si ya tiene cupón se mira cómo está; otro solo si lo usó otro día y no llega al tope (otraBienvenida).
   var g = leeLS('cupon_' + ID);
   if (ID === 'nuevos' && /^\d{6}$/.test(g || '')) return verCupon(g, ID);
   pedirCupon();
