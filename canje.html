@@ -147,7 +147,8 @@ function consultar(s) {
       if (r.estado !== 'VALIDO') { SES = null; return pintarNo(r); }
       s.r = r; $('res').className = 'card ok'; s.cab.innerHTML = '';
       linea(s.cab, '✅ Cupón válido', 'res-t'); linea(s.cab, r.oferta, 'oferta');
-      if (r.fijo) linea(s.cab, '🔑 PIN de ' + r.colab + '. Antes de canjear, comprueba que es cliente suyo: por ejemplo, con la llave o el contrato.', 'res-t').style.fontSize = '17px';
+      if (r.fijo && r.discreto) linea(s.cab, '🔑 PIN de colaboración. No hace falta pedirle nada.', 'muted');
+      else if (r.fijo) linea(s.cab, '🔑 PIN de ' + r.colab + '. Antes de canjear, comprueba que es cliente suyo: por ejemplo, con la llave o el contrato.', 'res-t').style.fontSize = '17px';
       else linea(s.cab, 'Origen: ' + r.colab + ' · escaneado el ' + r.escaneo + ' · caduca el ' + r.caduca, 'muted');
       s.b.style.display = 'block';
     })

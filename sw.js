@@ -1,7 +1,7 @@
 // Service worker: permite instalar la app y que la caja abra al instante.
 // Pantalla de canje y librerías: sale la copia guardada en el móvil y se actualiza por detrás para la próxima vez.
 // Todo lo demás: siempre la versión más nueva de internet; si no hay conexión, la guardada.
-var CACHE = 'cupones-v14';
+var CACHE = 'cupones-v15';
 var BASICOS = ['canje.html', 'app.js', 'resenas.js', 'comercios.js', 'qrcode.min.js', 'jsqr.min.js', 'estilos.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 var RAPIDOS = /\/(canje\.html|app\.js|jsqr\.min\.js|qrcode\.min\.js|estilos\.css|icon-192\.png|apple-icon\.png|manifest\.webmanifest)$/;
 self.addEventListener('install', function (e) {
