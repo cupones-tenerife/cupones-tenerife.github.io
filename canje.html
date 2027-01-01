@@ -23,6 +23,15 @@
 </style>
 <script src="jsqr.min.js" async></script>
 <script src="app.js"></script>
+<script src="qrcode.min.js" defer></script>
+<style>
+.nuevo{position:fixed;inset:0;z-index:60;background:#fff;color:#141414;overflow:auto;text-align:center;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
+.nuevo h2{margin:8px 0 4px;font-size:28px;line-height:1.15}
+.nuevo p{margin:0 auto 12px;font-size:18px;max-width:420px}
+.nuevo svg{display:block;width:min(84vw,50vh,420px);height:auto;margin:6px auto 14px}
+.nuevo ul{list-style:none;margin:0 auto 18px;padding:0;max-width:340px;text-align:left;font-size:17px;line-height:1.7}
+.nuevo button{max-width:420px}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -48,6 +57,10 @@
       <input id="cod" class="big" inputmode="numeric" autocomplete="off" placeholder="000 000" maxlength="7">
       <button id="btnComp" onclick="comprobar('MANUAL')">Comprobar</button>
     </div>
+    <div class="card">
+      <button type="button" onclick="abrirNuevo()">👋 Cliente nuevo: enseñar QR</button>
+      <p class="muted small" style="margin:6px 0 0">El cliente lo escanea con su móvil y le sale su cupón.</p>
+    </div>
     <div class="card" id="res" style="display:none"></div>
     <div class="card" id="tickets" style="display:none">
       <div style="font-size:19px;font-weight:700" id="tkTit"></div>
@@ -58,6 +71,13 @@
     <button class="sec" onclick="salir()">Cambiar estación / salir</button>
     <button id="btnInstalar" class="sec" style="display:none;margin-top:10px;background:#257de0">📲 Instalar como app en este móvil</button>
   </div>
+</div>
+<div id="nuevo" class="nuevo" style="display:none" role="dialog" aria-modal="true" aria-labelledby="nuevoT">
+  <h2 id="nuevoT">¡Bienvenido!</h2>
+  <p>Escanea con la cámara de tu móvil y llévate tu descuento</p>
+  <div id="nuevoQr"></div>
+  <ul><li>⛽ Tu cupón, al momento</li><li>📲 La app miBP para seguir ahorrando</li><li>🏢 ¿Empresa o autónomo? Pide tu tarjeta</li><li>⭐ Déjanos tu reseña</li></ul>
+  <button type="button" onclick="cerrarNuevo()">Ya lo ha escaneado</button>
 </div>
 <div id="scan" class="scan" style="display:none">
   <video id="scanVideo" playsinline muted></video>
@@ -116,6 +136,14 @@ function entrar() {
     .entrar(pin);
 }
 function salir() { PIN = ''; pinGuardado = null; SES = null; ls('pin_op', null); $('pin').value = ''; $('recordar').checked = false; $('app').style.display = 'none'; $('login').style.display = 'block'; $('res').style.display = 'none'; }
+
+/* Cliente nuevo: QR en la pantalla de caja (en vez de la tarjeta plastificada). Lo escanea el cliente; el cupón se crea en SU móvil. */
+var QR_NUEVOS = 'https://cupones-tenerife.github.io/?promo=nuevos';
+function abrirNuevo() {
+  if (!$('nuevoQr').firstChild) { var q = qrcode(0, 'M'); q.addData(QR_NUEVOS); q.make(); $('nuevoQr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 4, scalable: true }); }
+  $('nuevo').style.display = 'block'; $('nuevo').scrollTop = 0;
+}
+function cerrarNuevo() { $('nuevo').style.display = 'none'; $('cod').value = ''; }
 
 /* ---- Canje rápido (01/01/2027) ----
    Con las 6 cifras el cupón se comprueba solo; el operario pulsa «Canjear» y ya está. No escribe litros ni importe:
@@ -245,6 +273,7 @@ function enviarFotos() {
     google.script.run
       .withSuccessHandler(function (d) {
         delete FOTOS[cod]; TICKETS = TICKETS.filter(function (x) { return x.cod !== cod; }); pintarTickets();
+        if (d && d.aviso) avisarGestora(d.aviso);
         if (d && d.leido) avisoTicket(cod, '✔ Ticket de ' + bonito(cod) + ' guardado', String(d.litros).replace('.', ',') + ' L · ' + Number(d.importe).toFixed(2).replace('.', ',') + ' €' + (d.combustible ? ' · ' + d.combustible : ''), 'ok');
         else avisoTicket(cod, '🧾 Foto guardada, pero no se leen los litros', 'Si puedes, repítela más cerca, con luz y que se vea la línea de los litros y el importe.', 'warn', true);
       })
@@ -256,6 +285,10 @@ function enviarFotos() {
       })
       .subirTicket(PIN, cod, f.est, f.d);
   });
+}
+/* Aviso al móvil de la gestora. Solo va una clave de un uso; si falla, la hoja manda un correo más tarde. */
+function avisarGestora(clave) {
+  try { fetch('https://cuadrante-horarios.vercel.app/api/cupones/aviso', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ clave: clave }) }).catch(function () {}); } catch (e) {}
 }
 /* Cola de canjes por guardar: queda en el móvil hasta que la hoja confirma. No guarda el PIN. */
 var ENVIANDO = {};
