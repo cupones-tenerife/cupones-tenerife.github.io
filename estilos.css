@@ -30,6 +30,9 @@ input,select,textarea{width:100%;padding:12px;border:1px solid #cbd6cb;border-ra
 .chip.on{background:#0a7d12;border-color:#0a7d12;color:#fff}
 .fila2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fila2 input{margin-top:4px}
+/* Operario: tickets pendientes */
+.tk{display:flex;align-items:center;gap:12px;margin-top:10px;background:#fff;color:#1c2a1c;border:2px solid #cbd6cb;text-align:left;padding:14px 16px;font-weight:400}
+.tk-c{font-size:21px;font-weight:800;letter-spacing:1px}.tk-d{flex:1;font-size:14px;color:#5d6b5d}
 /* Operario: fotos */
 .foto-item{display:flex;gap:12px;border-top:1px solid #e6ece6;padding:12px 0}
 .foto-item img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none;background:#eee}

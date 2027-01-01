@@ -49,12 +49,12 @@
       <button id="btnComp" onclick="comprobar('MANUAL')">Comprobar</button>
     </div>
     <div class="card" id="res" style="display:none"></div>
-    <details class="card">
-      <summary style="font-weight:700;cursor:pointer;font-size:17px;min-height:28px">📸 ¿Hay cola o no va la cámara? Canje con foto</summary>
-      <p class="muted" style="margin-top:0">Haz una foto al cupón del cliente (que se vea el QR o el número) y, si puedes, otra al ticket. Dale el descuento y súbelo aquí cuando puedas: se guarda con la fecha y hora de la foto.</p>
-      <input type="file" id="fileIn" accept="image/*" multiple style="font-size:15px">
-      <div id="fotoLista"></div>
-    </details>
+    <div class="card" id="tickets" style="display:none">
+      <div style="font-size:19px;font-weight:700" id="tkTit"></div>
+      <p class="muted" style="margin:4px 0 0">Toca el cupón y haz la foto del ticket. Sin prisa: cuando no haya cola.</p>
+      <div id="tkLista"></div>
+    </div>
+    <input type="file" id="tkIn" accept="image/*" capture="environment" style="display:none">
     <button class="sec" onclick="salir()">Cambiar estación / salir</button>
     <button id="btnInstalar" class="sec" style="display:none;margin-top:10px;background:#257de0">📲 Instalar como app en este móvil</button>
   </div>
@@ -68,52 +68,9 @@
 <script>
 var CODIGO_QR = (new URLSearchParams(location.search).get('codigo') || '').replace(/\D/g, '');
 if (CODIGO_QR.length !== 6) CODIGO_QR = '';
-var COMBUSTIBLES = [];
 var PIN = '', EST = '';
 
-// Bloque de venta: combustible (botones), litros e importe
-function bloqueVenta(padre, obligatorio) {
-  var v = { combustible: '' };
-  linea(padre, 'Combustible' + (obligatorio ? '' : ' (si lo sabes)'), 'muted').style.marginTop = '12px';
-  var chips = document.createElement('div'); chips.className = 'chips'; padre.appendChild(chips);
-  COMBUSTIBLES.forEach(function (c) {
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (/ultimate/i.test(c) ? ' ult' : ''); b.textContent = c;
-    b.onclick = function () { v.combustible = c; Array.prototype.forEach.call(chips.children, function (x) { x.classList.toggle('on', x === b); }); };
-    chips.appendChild(b);
-  });
-  var fila = document.createElement('div'); fila.className = 'fila2'; padre.appendChild(fila);
-  var c1 = document.createElement('div'), c2 = document.createElement('div'); fila.appendChild(c1); fila.appendChild(c2);
-  linea(c1, 'Litros', 'muted');
-  var lit = document.createElement('input'); lit.inputMode = 'decimal'; lit.placeholder = 'Ej. 32,5'; c1.appendChild(lit);
-  linea(c2, 'Importe €', 'muted');
-  var imp = document.createElement('input'); imp.inputMode = 'decimal'; imp.placeholder = 'Ej. 50,00'; c2.appendChild(imp);
-  v.leer = function () { return { combustible: v.combustible, litros: lit.value, importe: imp.value }; };
-  v.campos = [lit, imp];
-  return v;
-}
 var TZ = 'Atlantic/Canary';
-// Aviso de litros altos (17/12/2026): por encima de 100 L pide confirmar con un segundo toque.
-// Evita errores de tecleo como 251 en vez de 25,1. El tope duro (400 L) sigue en el servidor.
-var LITROS_AVISO = 100;
-function litrosNum(t) { var n = Number(String(t || '').replace(',', '.').trim()); return isFinite(n) ? n : 0; }
-function litrosRaros(boton, aviso, litros, importe) {
-  var n = litrosNum(litros), e = litrosNum(importe), p = n && e ? e / n : 0;
-  // Precio por litro imposible: casi siempre es un dato mal tecleado
-  if (p && (p < 1.2 || p > 2.1)) {
-    var k = n + '/' + e;
-    if (boton.dataset.okPrecio === k) return false;
-    boton.dataset.okPrecio = k;
-    aviso.textContent = '⚠️ Sale a ' + p.toFixed(2).replace('.', ',') + ' € el litro. Revisa los litros y el importe y, si están bien, pulsa otra vez.';
-    aviso.style.color = '#b45309'; aviso.style.fontWeight = '700';
-    return true;
-  }
-  if (n <= LITROS_AVISO) { boton.dataset.okLitros = ''; return false; }
-  if (boton.dataset.okLitros === String(n)) return false;
-  boton.dataset.okLitros = String(n);
-  aviso.textContent = '⚠️ ¿Seguro que son ' + String(n).replace('.', ',') + ' litros? Es mucho para un coche. Revisa el ticket y, si está bien, pulsa otra vez.';
-  aviso.style.color = '#b45309'; aviso.style.fontWeight = '700';
-  return true;
-}
 function $(id) { return document.getElementById(id); }
 function linea(padre, texto, clase) { var d = document.createElement('div'); if (clase) d.className = clase; d.textContent = texto; padre.appendChild(d); return d; }
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -129,7 +86,8 @@ function abrirApp(est, pin) {
   $('login').style.display = 'none'; $('app').style.display = 'block';
   $('btnEntrar').disabled = false; $('loginMsg').textContent = '';
   if (CODIGO_QR) { comprobar('QR'); CODIGO_QR = ''; }
-  enviarPendientes();
+  TICKETS = []; pendientes().forEach(function (x) { if (x.est === est && x.venta && x.venta.rapido) TICKETS.push({ cod: x.cod, canje: fdt(x.t || Date.now()), ms: x.t || Date.now() }); });
+  pintarTickets(); enviarPendientes(); cargarTickets();
 }
 function pinMalo(err) { return /PIN|intentos/i.test((err && err.message) || ''); }
 function volverAlLogin(msg) {
@@ -160,7 +118,8 @@ function entrar() {
 function salir() { PIN = ''; pinGuardado = null; SES = null; ls('pin_op', null); $('pin').value = ''; $('recordar').checked = false; $('app').style.display = 'none'; $('login').style.display = 'block'; $('res').style.display = 'none'; }
 
 /* ---- Canje rápido (01/01/2027) ----
-   Al tener las 6 cifras sale ya el formulario y el cupón se comprueba por detrás mientras se rellena.
+   Con las 6 cifras el cupón se comprueba solo; el operario pulsa «Canjear» y ya está. No escribe litros ni importe:
+   salen de la foto del ticket, que puede subir cuando no haya cola.
    Con el cupón ya dado por válido, el canje se confirma al momento y se guarda por detrás (con reintentos). */
 var SES = null;
 function bonito(c) { return c.slice(0, 3) + ' ' + c.slice(3); }
@@ -168,13 +127,11 @@ function comprobar(metodo) {
   var cod = $('cod').value.replace(/\D/g, '');
   var res = $('res'); res.innerHTML = ''; res.style.display = 'block'; res.className = 'card';
   if (cod.length !== 6) { SES = null; res.className = 'card warn'; linea(res, 'El número del cupón tiene 6 cifras.', 'res-t'); return; }
-  var s = SES = { cod: cod, metodo: metodo, r: null, espera: false, intentos: 0 };
+  var s = SES = { cod: cod, metodo: metodo, r: null, intentos: 0 };
   $('cod').blur();
   s.cab = linea(res, '', ''); linea(s.cab, '⏳ Comprobando ' + bonito(cod) + '…', 'res-t');
-  s.venta = bloqueVenta(res, true);
-  s.aviso = linea(res, '', 'muted');
-  s.b = document.createElement('button'); s.b.textContent = 'Canjear ahora'; res.appendChild(s.b);
-  s.b.onclick = function () { pulsarCanjear(s); };
+  s.b = document.createElement('button'); s.b.textContent = '✔ Canjear'; s.b.className = 'cam'; s.b.style.display = 'none'; res.appendChild(s.b);
+  s.b.onclick = function () { s.b.disabled = true; confirmar(s); };
   res.scrollIntoView({ behavior: 'smooth', block: 'start' });
   consultar(s);
 }
@@ -191,13 +148,14 @@ function consultar(s) {
       s.r = r; $('res').className = 'card ok'; s.cab.innerHTML = '';
       linea(s.cab, '✅ Cupón válido', 'res-t'); linea(s.cab, r.oferta, 'oferta');
       linea(s.cab, 'Origen: ' + r.colab + ' · escaneado el ' + r.escaneo + ' · caduca el ' + r.caduca, 'muted');
-      if (s.espera) confirmar(s);
+      s.b.style.display = 'block';
     })
     .withFailureHandler(function (err) {
       if (SES !== s) return;
       if (pinMalo(err)) { SES = null; $('res').style.display = 'none'; return volverAlLogin(err.message); }
       SES = null; var res = $('res'); res.innerHTML = ''; res.className = 'card ko';
-      linea(res, err.message + ' Si no se arregla, haz una foto al cupón y súbela luego.', 'res-t');
+      linea(res, err.message, 'res-t'); linea(res, 'Apunta el número ' + bonito(s.cod) + ': puedes canjearlo cuando vuelva la conexión.', 'muted');
+      var b = document.createElement('button'); b.textContent = 'Volver a intentarlo'; b.style.marginTop = '10px'; b.onclick = function () { $('cod').value = bonito(s.cod); comprobar(s.metodo); }; res.appendChild(b);
     })
     .comprobar(PIN, s.cod, EST);
 }
@@ -208,31 +166,92 @@ function pintarNo(r) {
   if (r.estado === 'CADUCADO') { res.className = 'card warn'; linea(res, '⚠️ Cupón caducado', 'res-t'); linea(res, 'Caducó el ' + r.caduca + '. Origen: ' + r.colab + '.', 'muted'); return; }
   res.className = 'card warn'; linea(res, '⚠️ No vale en esta estación', 'res-t'); linea(res, 'Este cupón de ' + r.colab + ' solo vale en: ' + r.validoEn + '.', 'muted');
 }
-function pulsarCanjear(s) {
-  var d = s.venta.leer(), aviso = s.aviso;
-  aviso.style.color = '#b45309'; aviso.style.fontWeight = '700';
-  if (!d.combustible) { aviso.textContent = '⚠️ Marca el combustible.'; return; }
-  if (!litrosNum(d.litros) || !litrosNum(d.importe)) { aviso.textContent = '⚠️ Escribe los litros y el importe del ticket.'; return; }
-  if (litrosNum(d.litros) > 400) { aviso.textContent = '⚠️ Revisa los litros: ' + d.litros + ' L parece demasiado.'; return; }
-  if (litrosNum(d.importe) > 1000) { aviso.textContent = '⚠️ Revisa el importe: ' + d.importe + ' € parece demasiado.'; return; }
-  if (litrosRaros(s.b, aviso, d.litros, d.importe)) return;
-  aviso.textContent = ''; aviso.style.color = ''; aviso.style.fontWeight = '';
-  s.d = d; s.b.disabled = true;
-  if (s.r) confirmar(s); else { s.espera = true; s.b.textContent = 'Terminando de comprobar…'; }
-}
 function confirmar(s) {
   SES = null;
   var ref = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   var res = $('res'); res.innerHTML = ''; res.className = 'card ok';
-  linea(res, '✔ Canjeado', 'res-t'); linea(res, 'Aplica: ' + s.r.oferta, 'oferta');
+  linea(res, '✔ Cupón canjeado', 'res-t'); linea(res, 'Hazle el descuento: ' + s.r.oferta, 'oferta');
   var st = linea(res, '⏳ Guardando…', 'muted'); st.id = 'g_' + ref;
-  var b = document.createElement('button'); b.textContent = 'Siguiente cupón'; b.style.marginTop = '10px'; res.appendChild(b);
+  var f = document.createElement('button'); f.className = 'cam'; f.textContent = '📷 Foto del ticket'; f.style.marginTop = '12px'; res.appendChild(f);
+  f.onclick = function () { pedirFoto(s.cod); };
+  var b = document.createElement('button'); b.className = 'sec'; b.textContent = 'Luego · siguiente cupón'; b.style.marginTop = '10px'; res.appendChild(b);
   b.onclick = function () { res.style.display = 'none'; $('cod').value = ''; $('cod').focus(); };
+  res.dataset.cod = s.cod;
   $('cod').value = '';
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
-  s.d.ref = ref;
-  var l = pendientes(); l.push({ ref: ref, cod: s.cod, est: EST, venta: s.d, metodo: s.metodo }); guardarPendientes(l);
+  var l = pendientes(); l.push({ ref: ref, cod: s.cod, est: EST, venta: { rapido: true, ref: ref }, metodo: s.metodo, t: Date.now() }); guardarPendientes(l);
+  TICKETS = TICKETS.filter(function (x) { return x.cod !== s.cod; }); TICKETS.unshift({ cod: s.cod, canje: fdt(Date.now()), ms: Date.now() }); pintarTickets();
   enviarPendientes();
+}
+
+/* ---- Tickets: la foto se sube cuando se puede; litros, importe y combustible los lee el servidor ---- */
+var TICKETS = [], FOTOS = {}, FOTO_COD = '';
+function cargarTickets() {
+  var pin = PIN, est = EST; if (!pin) return;
+  google.script.run.withSuccessHandler(function (l) {
+    if (EST !== est || PIN !== pin) return;
+    // Los canjeados aquí que aún se están guardando no los conoce el servidor todavía
+    var aun = {}; pendientes().forEach(function (x) { if (x.est === est) aun[x.cod] = true; });
+    var locales = TICKETS.filter(function (x) { return (aun[x.cod] || Date.now() - x.ms < 20000 || FOTOS[x.cod]) && !l.some(function (y) { return y.cod === x.cod; }); });
+    TICKETS = locales.concat(l); pintarTickets();
+  }).withFailureHandler(function () {}).ticketsPendientes(pin, est);
+}
+function pintarTickets() {
+  var c = $('tickets'), cont = $('tkLista'); cont.innerHTML = '';
+  c.style.display = TICKETS.length ? 'block' : 'none';
+  $('tkTit').textContent = '🧾 Tickets pendientes (' + TICKETS.length + ')';
+  TICKETS.forEach(function (x) {
+    var f = FOTOS[x.cod], b = document.createElement('button'); b.type = 'button'; b.className = 'tk';
+    var t = document.createElement('span'); t.className = 'tk-c'; t.textContent = bonito(x.cod); b.appendChild(t);
+    var d = document.createElement('span'); d.className = 'tk-d'; d.textContent = f ? (f.fallo ? 'Sin conexión: se reintenta solo' : 'Subiendo foto…') : String(x.canje).replace(/^(\d\d\/\d\d)\/\d{4},?/, '$1'); b.appendChild(d);
+    var g = document.createElement('span'); g.textContent = f ? '⏳' : '📷'; b.appendChild(g);
+    b.disabled = !!f; b.onclick = function () { pedirFoto(x.cod); };
+    cont.appendChild(b);
+  });
+}
+function pedirFoto(cod) { FOTO_COD = cod; $('tkIn').value = ''; $('tkIn').click(); }
+$('tkIn').addEventListener('change', function () {
+  var file = this.files && this.files[0], cod = FOTO_COD; if (!file || !cod) return;
+  var url = URL.createObjectURL(file), im = new Image();
+  im.onload = function () {
+    var s = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
+    cv.width = Math.round(im.naturalWidth * s); cv.height = Math.round(im.naturalHeight * s);
+    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    FOTOS[cod] = { est: EST, d: cv.toDataURL('image/jpeg', 0.78) }; pintarTickets();
+    if ($('res').dataset.cod === cod) $('res').style.display = 'none';
+    enviarFotos();
+  };
+  im.onerror = function () { URL.revokeObjectURL(url); avisoTicket(cod, '❌ No se pudo abrir la foto', 'Hazla otra vez.', 'ko'); };
+  im.src = url;
+});
+function avisoTicket(cod, titulo, texto, clase, repetir) {
+  var v = $('at_' + cod); if (v) v.remove();
+  var a = linea($('avisos'), '', 'card ' + clase); a.id = 'at_' + cod;
+  linea(a, titulo, 'res-t'); linea(a, texto, 'muted');
+  if (repetir) { var b = document.createElement('button'); b.className = 'mini'; b.textContent = '📷 Repetir foto'; b.style.marginRight = '8px'; b.onclick = function () { a.remove(); pedirFoto(cod); }; a.appendChild(b); }
+  if (clase === 'ok') setTimeout(function () { a.remove(); }, 6000);
+  else { var c = document.createElement('button'); c.className = 'mini ghost'; c.textContent = repetir ? 'Dejarlo así' : 'Entendido'; c.onclick = function () { a.remove(); }; a.appendChild(c); }
+}
+function enviarFotos() {
+  if (!PIN) return;
+  var aun = {}; pendientes().forEach(function (x) { aun[x.cod] = true; });
+  Object.keys(FOTOS).forEach(function (cod) {
+    var f = FOTOS[cod]; if (f.va || aun[cod]) return; // primero se guarda el canje, luego la foto
+    f.va = true;
+    google.script.run
+      .withSuccessHandler(function (d) {
+        delete FOTOS[cod]; TICKETS = TICKETS.filter(function (x) { return x.cod !== cod; }); pintarTickets();
+        if (d && d.leido) avisoTicket(cod, '✔ Ticket de ' + bonito(cod) + ' guardado', String(d.litros).replace('.', ',') + ' L · ' + Number(d.importe).toFixed(2).replace('.', ',') + ' €' + (d.combustible ? ' · ' + d.combustible : ''), 'ok');
+        else avisoTicket(cod, '🧾 Foto guardada, pero no se leen los litros', 'Si puedes, repítela más cerca, con luz y que se vea la línea de los litros y el importe.', 'warn', true);
+      })
+      .withFailureHandler(function (err) {
+        f.va = false;
+        if (pinMalo(err)) return volverAlLogin(err.message + ' Hay una foto por subir: entra otra vez y se envía sola.');
+        if (err.red || !/no es válido|no existe|Revisa|todavía no está canjeado|Elige/i.test(err.message)) { f.fallo = true; pintarTickets(); return; }
+        delete FOTOS[cod]; pintarTickets(); avisoTicket(cod, '❌ La foto de ' + bonito(cod) + ' no se ha guardado', err.message, 'ko');
+      })
+      .subirTicket(PIN, cod, f.est, f.d);
+  });
 }
 /* Cola de canjes por guardar: queda en el móvil hasta que la hoja confirma. No guarda el PIN. */
 var ENVIANDO = {};
@@ -251,7 +270,7 @@ function enviarPendientes() {
     if (ENVIANDO[x.ref]) return; ENVIANDO[x.ref] = true;
     var st = function () { return $('g_' + x.ref); };
     google.script.run
-      .withSuccessHandler(function () { delete ENVIANDO[x.ref]; quitarPendiente(x.ref); if (st()) st().textContent = '✔ Guardado'; })
+      .withSuccessHandler(function () { delete ENVIANDO[x.ref]; quitarPendiente(x.ref); if (st()) st().textContent = '✔ Guardado'; enviarFotos(); })
       .withFailureHandler(function (err) {
         delete ENVIANDO[x.ref];
         if (pinMalo(err)) return volverAlLogin(err.message + ' Hay un canje por guardar: entra otra vez y se envía solo.');
@@ -260,74 +279,20 @@ function enviarPendientes() {
           if (st()) st().textContent = '⏳ Sin conexión: se guardará solo en cuanto vuelva.';
           return;
         }
-        quitarPendiente(x.ref);
+        quitarPendiente(x.ref); delete FOTOS[x.cod]; TICKETS = TICKETS.filter(function (y) { return y.cod !== x.cod; }); pintarTickets();
         if (st()) { st().parentNode.className = 'card ko'; st().parentNode.style.display = 'none'; }
         var a = linea($('avisos'), '', 'card ko');
-        linea(a, '❌ El cupón ' + bonito(x.cod) + ' no se ha canjeado', 'res-t'); linea(a, err.message + ' (' + x.venta.litros + ' L, ' + x.venta.importe + ' €)', 'muted');
+        linea(a, '❌ El cupón ' + bonito(x.cod) + ' no se ha canjeado', 'res-t'); linea(a, err.message, 'muted');
         var b = document.createElement('button'); b.className = 'mini'; b.textContent = 'Entendido'; b.onclick = function () { a.remove(); }; a.appendChild(b);
         scrollTo({ top: 0, behavior: 'smooth' });
       })
       .canjear(PIN, x.cod, x.est, x.venta, x.metodo);
   });
 }
-setInterval(enviarPendientes, 15000);
-window.addEventListener('online', enviarPendientes);
-window.addEventListener('beforeunload', function (e) { if (pendientes().length) { e.preventDefault(); e.returnValue = ''; } });
-
-/* ---- Canje con foto ---- */
-$('fileIn').addEventListener('change', function () {
-  Array.prototype.forEach.call(this.files, leerFoto);
-  this.value = '';
-});
-
-function leerFoto(file) {
-  var cont = $('fotoLista');
-  var item = document.createElement('div'); item.className = 'foto-item';
-  var img = document.createElement('img'); item.appendChild(img);
-  var col = document.createElement('div'); col.className = 'fi-c'; item.appendChild(col);
-  cont.insertBefore(item, cont.firstChild);
-  var info = linea(col, 'Leyendo foto…', 'muted');
-  var url = URL.createObjectURL(file);
-  var im = new Image();
-  im.onload = function () {
-    var codigo = '';
-    try {
-      var s = Math.min(1, 1400 / Math.max(im.width, im.height));
-      var cv = document.createElement('canvas'); cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
-      var cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, cv.width, cv.height);
-      if (window.jsQR) {
-        var d = cx.getImageData(0, 0, cv.width, cv.height);
-        var q = jsQR(d.data, cv.width, cv.height, { inversionAttempts: 'attemptBoth' });
-        if (q && q.data) { var m = q.data.match(/codigo=(\d{6})/) || q.data.match(/^(\d{6})$/); if (m) codigo = m[1]; }
-      }
-    } catch (e) {}
-    var s2 = Math.min(1, 1000 / Math.max(im.width, im.height));
-    var c2 = document.createElement('canvas'); c2.width = Math.round(im.width * s2); c2.height = Math.round(im.height * s2);
-    c2.getContext('2d').drawImage(im, 0, 0, c2.width, c2.height);
-    var dataUrl = c2.toDataURL('image/jpeg', 0.75);
-    img.src = dataUrl;
-    URL.revokeObjectURL(url);
-    var fecha = file.lastModified || Date.now();
-    info.textContent = 'Foto del ' + fdt(fecha) + (codigo ? ' · QR leído ✔' : ' · escribe el número que se ve');
-    var inCod = document.createElement('input'); inCod.inputMode = 'numeric'; inCod.placeholder = 'Número del cupón (6 cifras)'; inCod.value = codigo; col.appendChild(inCod);
-    var venta = bloqueVenta(col, false);
-    var b = document.createElement('button'); b.className = 'mini'; b.textContent = 'Registrar canje'; col.appendChild(b);
-    var st = linea(col, '', 'muted');
-    b.onclick = function () {
-      var cod = inCod.value.replace(/\D/g, '');
-      if (cod.length !== 6) { st.textContent = 'El número tiene 6 cifras.'; return; }
-      if (litrosRaros(b, st, venta.leer().litros, venta.leer().importe)) return;
-      st.style.color = ''; st.style.fontWeight = '';
-      b.disabled = true; st.textContent = 'Registrando…';
-      google.script.run
-        .withSuccessHandler(function (x) { st.textContent = '✔ Registrado: ' + x.colab + ' · canje del ' + x.fecha; inCod.disabled = true; venta.campos.forEach(function (i) { i.disabled = true; }); b.style.display = 'none'; })
-        .withFailureHandler(function (err) { b.disabled = false; st.textContent = '❌ ' + err.message; })
-        .canjearFoto(PIN, cod, EST, venta.leer(), fecha, dataUrl);
-    };
-  };
-  im.onerror = function () { info.textContent = 'No se pudo abrir esta imagen.'; };
-  im.src = url;
-}
+setInterval(function () { enviarPendientes(); enviarFotos(); }, 15000);
+window.addEventListener('online', function () { enviarPendientes(); enviarFotos(); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) cargarTickets(); });
+window.addEventListener('beforeunload', function (e) { if (pendientes().length || Object.keys(FOTOS).length) { e.preventDefault(); e.returnValue = ''; } });
 
 $('cod').addEventListener('keydown', function (e) { if (e.key === 'Enter') comprobar('MANUAL'); });
 // Con la sexta cifra se comprueba solo, sin pulsar nada
@@ -340,7 +305,6 @@ $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') entra
 
 /* ---- Estaciones y combustibles (se guardan en el móvil para arrancar rápido) ---- */
 function aplicarConfig(c) {
-  COMBUSTIBLES = c.combustibles || [];
   var sel = $('est'), prev = sel.value || ls('estacion') || '';
   sel.innerHTML = '';
   sel.appendChild(new Option('Elige estación…', ''));
@@ -362,7 +326,7 @@ cargarConfig(function () { if ($('est').value && pinGuardado) entrar(); });
 var stream = null, scanTimer = null, scanCv = document.createElement('canvas'), scanCx = scanCv.getContext('2d', { willReadFrequently: true });
 function abrirScan() {
   $('camMsg').textContent = '';
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('camMsg').textContent = 'Este dispositivo no permite usar la cámara aquí. Escribe el número o usa el canje con foto.'; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('camMsg').textContent = 'Este dispositivo no permite usar la cámara aquí. Escribe el número .'; return; }
   navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
     .then(function (s) {
       stream = s; var v = $('scanVideo'); v.srcObject = s; v.play();

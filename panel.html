@@ -128,7 +128,7 @@ body.lectura .solo-gestora{display:none!important}
       <div class="card">
         <div class="filtros" style="margin-bottom:10px">
           <div><label class="muted small">Buscar código</label><input id="hBuscar" inputmode="numeric" placeholder="Ej. 805978"></div>
-          <div><label class="muted small">Estado</label><select id="hEstado"><option value="">Todos</option><option>CANJEADO</option><option>PENDIENTE</option><option>CADUCADO</option><option value="RAROS">Para revisar</option></select></div>
+          <div><label class="muted small">Estado</label><select id="hEstado"><option value="">Todos</option><option>CANJEADO</option><option>PENDIENTE</option><option>CADUCADO</option><option value="RAROS">Para revisar</option><option value="TICKET">Sin ticket o sin leer</option></select></div>
         </div>
         <div class="tbl"><table id="hist"></table></div>
         <p class="muted small" id="histNota"></p>
@@ -383,6 +383,9 @@ function pintarTotales(t, n, idSel) {
 }
 // Canjes que parecen pruebas o errores de tecleo: 2 litros o menos, o un precio por litro imposible.
 function esRaro(c) { if (c.estado !== 'CANJEADO' || !c.lit || !c.imp) return false; var p = c.imp / c.lit; return c.lit <= 2 || p < 1.2 || p > 2.1; }
+// Canje rápido (01/01/2027): canjeado, pero aún sin litros porque falta la foto del ticket o no se pudo leer
+var DESDE_TICKETS = new Date(2027, 0, 1).getTime();
+function sinDatosTicket(c) { return c.estado === 'CANJEADO' && !c.lit && c.canje >= DESDE_TICKETS; }
 function pintarClaves(filas, t, L, idSel) {
   var u = $('claves'); u.innerHTML = '';
   function pon(titulo, texto, clase, boton, accion) { var li = el('li', null, clase); li.appendChild(el('b', titulo)); li.appendChild(document.createTextNode(texto)); if (boton) { var b = el('button', boton); b.onclick = accion; li.appendChild(document.createElement('br')); li.appendChild(b); } u.appendChild(li); }
@@ -394,6 +397,10 @@ function pintarClaves(filas, t, L, idSel) {
   if (pronto) pon(plural(pronto, 'cupón caduca', 'cupones caducan') + ' en 3 días', 'Es buen momento para que el comercio se lo recuerde a sus clientes.');
   var cero = idSel ? [] : filas.filter(function (s) { return s.c.activa && !s.canjes; });
   if (cero.length) pon('Aún sin repostajes', cero.map(function (s) { return s.c.nombre + (s.cupones ? ' (' + plural(s.cupones, 'cupón', 'cupones') + ')' : ' (sin cupones)'); }).join(', ') + '.');
+  function verTicket() { $('hEstado').value = 'TICKET'; irA('historial'); pintarHistorial(); }
+  var st = cs.filter(sinDatosTicket), falta = st.filter(function (c) { return !c.foto; }), mal = st.length - falta.length;
+  if (falta.length) { var donde = {}; falta.forEach(function (c) { donde[c.estacion] = (donde[c.estacion] || 0) + 1; }); pon('Falta el ticket de ' + plural(falta.length, 'canje', 'canjes'), Object.keys(donde).map(function (e) { return e + ' (' + donde[e] + ')'; }).join(', ') + '. Sus litros no cuentan hasta que suban la foto.', 'ojo solo-gestora', 'Ver cuáles', verTicket); }
+  if (mal) pon(plural(mal, 'ticket', 'tickets') + ' sin leer', 'La foto está, pero no se leen los litros. Ábrela y apúntalos en la hoja «Cupones».', 'ojo solo-gestora', 'Ver cuáles', verTicket);
   var raros = cs.filter(esRaro).length;
   if (raros) pon('Revisa ' + plural(raros, 'canje', 'canjes'), 'Tienen muy pocos litros o un precio que no cuadra. Pueden ser pruebas o errores al teclear.', 'ojo solo-gestora', 'Ver cuáles', function () { $('hEstado').value = 'RAROS'; irA('historial'); pintarHistorial(); });
 }
@@ -525,7 +532,7 @@ function pintarHistorial() {
   if (!D) return;
   var L = limites(), idSel = $('fColab').value, est = $('hEstado').value, q = $('hBuscar').value.replace(/\D/g, '');
   var filas = D.cup.filter(function (c) {
-    return (!idSel || c.id === idSel) && (!est || (est === 'RAROS' ? esRaro(c) : c.estado === est)) && (!q || c.cod.indexOf(q) >= 0) && (dentro(c.esc, L) || dentro(c.canje, L));
+    return (!idSel || c.id === idSel) && (!est || (est === 'RAROS' ? esRaro(c) : est === 'TICKET' ? sinDatosTicket(c) : c.estado === est)) && (!q || c.cod.indexOf(q) >= 0) && (dentro(c.esc, L) || dentro(c.canje, L));
   }).sort(function (a, b) { return Math.max(b.esc || 0, b.canje || 0) - Math.max(a.esc || 0, a.canje || 0); });
   var t = $('hist'); t.innerHTML = '';
   var h = el('tr');

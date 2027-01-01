@@ -4,11 +4,11 @@
 var API_URL = 'https://script.google.com/macros/s/AKfycbzgNa6bMNhzGr9789e8mH4UMdEwYkJ26itLybetPKZPJpABa1_5bpZjrw1MDQYMZwy4Rw/exec';
 
 (function () {
-  var FUNCIONES = ['cuponCompleto', 'datosVer', 'configCanje', 'entrar', 'comprobar', 'canjear', 'canjearFoto', 'datosPanel', 'accesoLectura', 'apuntarResena', 'apuntarNuevo', 'otrosComercios', 'logoComercio'];
+  var FUNCIONES = ['cuponCompleto', 'datosVer', 'configCanje', 'entrar', 'comprobar', 'canjear', 'canjearFoto', 'datosPanel', 'accesoLectura', 'apuntarResena', 'apuntarNuevo', 'otrosComercios', 'logoComercio', 'ticketsPendientes', 'subirTicket'];
 
   function llamar(fn, args, ok, ko, intento) {
     var ctrl = window.AbortController ? new AbortController() : null;
-    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 30000);
+    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, fn === 'subirTicket' ? 60000 : 30000);
     fetch(API_URL, {
       method: 'POST',
       // text/plain evita la comprobación previa del navegador (CORS) y no se envían cookies de Google
