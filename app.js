@@ -4,7 +4,7 @@
 var API_URL = 'https://script.google.com/macros/s/AKfycbzgNa6bMNhzGr9789e8mH4UMdEwYkJ26itLybetPKZPJpABa1_5bpZjrw1MDQYMZwy4Rw/exec';
 
 (function () {
-  var FUNCIONES = ['cuponCompleto', 'datosVer', 'configCanje', 'entrar', 'comprobar', 'canjear', 'canjearFoto', 'datosPanel', 'accesoLectura', 'apuntarResena', 'apuntarNuevo', 'otrosComercios'];
+  var FUNCIONES = ['cuponCompleto', 'datosVer', 'configCanje', 'entrar', 'comprobar', 'canjear', 'canjearFoto', 'datosPanel', 'accesoLectura', 'apuntarResena', 'apuntarNuevo', 'otrosComercios', 'logoComercio'];
 
   function llamar(fn, args, ok, ko, intento) {
     var ctrl = window.AbortController ? new AbortController() : null;
@@ -28,7 +28,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbzgNa6bMNhzGr9789e8mH4UMd
         clearTimeout(t);
         // Un reintento automático si falla la conexión (cobertura floja)
         if (!intento) { setTimeout(function () { llamar(fn, args, ok, ko, 1); }, 1200); return; }
-        if (ko) ko(new Error('Sin conexión. Revisa internet e inténtalo de nuevo.'));
+        if (ko) { var e = new Error('Sin conexión. Revisa internet e inténtalo de nuevo.'); e.red = true; ko(e); }
       });
   }
 

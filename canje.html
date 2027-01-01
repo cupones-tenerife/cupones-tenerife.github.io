@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" href="apple-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Canje cupones">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="stylesheet" href="estilos.css">
 <style>
 .cam{background:linear-gradient(135deg,#0a7d12,#2fa83a);font-size:19px;padding:18px;box-shadow:0 4px 14px rgba(10,125,18,.25)}
@@ -19,7 +21,7 @@
 .scan-t{position:absolute;top:24px;left:0;right:0;text-align:center;color:#fff;font-size:18px;font-weight:600;text-shadow:0 1px 4px #000}
 .scan-x{position:absolute;bottom:28px;left:20px;right:20px;width:auto}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="jsqr.min.js" async></script>
 <script src="app.js"></script>
 </head>
 <body>
@@ -36,13 +38,14 @@
     <button id="btnEntrar" onclick="entrar()">Entrar</button>
     <p id="loginMsg" class="muted"></p>
   </div>
+  <div id="avisos"></div>
   <div id="app" style="display:none">
     <div class="card">
       <div class="muted" id="estTxt" style="font-weight:600"></div>
       <button id="btnCam" class="cam" type="button" onclick="abrirScan()">📷 Escanear QR del cliente</button>
       <p class="muted small" id="camMsg" style="margin:6px 0 0"></p>
       <label class="muted" style="margin-top:12px">O escribe el número del cupón</label>
-      <input id="cod" class="big" inputmode="numeric" autocomplete="off" placeholder="000 000">
+      <input id="cod" class="big" inputmode="numeric" autocomplete="off" placeholder="000 000" maxlength="7">
       <button id="btnComp" onclick="comprobar('MANUAL')">Comprobar</button>
     </div>
     <div class="card" id="res" style="display:none"></div>
@@ -120,68 +123,156 @@ var pinGuardado = ls('pin_op');
 if (pinGuardado) { $('pin').value = pinGuardado; $('recordar').checked = true; }
 if (CODIGO_QR) $('cod').value = CODIGO_QR.slice(0, 3) + ' ' + CODIGO_QR.slice(3);
 
+function abrirApp(est, pin) {
+  PIN = pin; EST = est;
+  $('estTxt').textContent = '⛽ ' + est;
+  $('login').style.display = 'none'; $('app').style.display = 'block';
+  $('btnEntrar').disabled = false; $('loginMsg').textContent = '';
+  if (CODIGO_QR) { comprobar('QR'); CODIGO_QR = ''; }
+  enviarPendientes();
+}
+function pinMalo(err) { return /PIN|intentos/i.test((err && err.message) || ''); }
+function volverAlLogin(msg) {
+  PIN = ''; ls('pin_op', null); pinGuardado = null; $('pin').value = ''; $('btnEntrar').disabled = false;
+  $('app').style.display = 'none'; $('login').style.display = 'block'; $('loginMsg').textContent = msg;
+}
+// Con el PIN recordado se entra al momento y se comprueba por detrás. Un PIN recién escrito se comprueba antes de entrar.
 function entrar() {
-  var est = $('est').value, pin = $('pin').value.trim();
+  var est = $('est').value, pin = $('pin').value.trim(), directo = !!pinGuardado && pin === pinGuardado;
   if (!est) { $('loginMsg').textContent = 'Elige la estación.'; return; }
+  if (!pin) { $('loginMsg').textContent = 'Escribe el PIN.'; return; }
   $('btnEntrar').disabled = true; $('loginMsg').textContent = 'Comprobando…';
+  ls('estacion', est);
+  if (directo) abrirApp(est, pin);
   google.script.run
     .withSuccessHandler(function () {
-      PIN = pin; EST = est;
-      ls('estacion', est);
       ls('pin_op', $('recordar').checked ? pin : null);
-      $('estTxt').textContent = '⛽ ' + est;
-      $('login').style.display = 'none'; $('app').style.display = 'block';
-      $('btnEntrar').disabled = false; $('loginMsg').textContent = '';
-      if (CODIGO_QR) { comprobar('QR'); CODIGO_QR = ''; }
+      pinGuardado = $('recordar').checked ? pin : null;
+      if (!directo) abrirApp(est, pin);
     })
-    .withFailureHandler(function (err) { $('btnEntrar').disabled = false; ls('pin_op', null); $('loginMsg').textContent = err.message; })
+    .withFailureHandler(function (err) {
+      if (pinMalo(err)) return volverAlLogin(err.message);
+      $('btnEntrar').disabled = false;
+      if (!directo) $('loginMsg').textContent = err.message;
+    })
     .entrar(pin);
 }
-function salir() { PIN = ''; ls('pin_op', null); $('pin').value = ''; $('recordar').checked = false; $('app').style.display = 'none'; $('login').style.display = 'block'; $('res').style.display = 'none'; }
+function salir() { PIN = ''; pinGuardado = null; SES = null; ls('pin_op', null); $('pin').value = ''; $('recordar').checked = false; $('app').style.display = 'none'; $('login').style.display = 'block'; $('res').style.display = 'none'; }
 
+/* ---- Canje rápido (01/01/2027) ----
+   Al tener las 6 cifras sale ya el formulario y el cupón se comprueba por detrás mientras se rellena.
+   Con el cupón ya dado por válido, el canje se confirma al momento y se guarda por detrás (con reintentos). */
+var SES = null;
+function bonito(c) { return c.slice(0, 3) + ' ' + c.slice(3); }
 function comprobar(metodo) {
   var cod = $('cod').value.replace(/\D/g, '');
   var res = $('res'); res.innerHTML = ''; res.style.display = 'block'; res.className = 'card';
-  if (cod.length !== 6) { res.className = 'card warn'; linea(res, 'El número del cupón tiene 6 cifras.', 'res-t'); return; }
-  $('btnComp').disabled = true; linea(res, 'Comprobando…', 'muted');
-  google.script.run
-    .withSuccessHandler(function (r) { $('btnComp').disabled = false; pintar(r, cod, metodo); })
-    .withFailureHandler(function (err) { $('btnComp').disabled = false; res.innerHTML = ''; res.className = 'card ko'; linea(res, err.message + ' Si no se arregla, haz una foto al cupón y súbela luego.', 'res-t'); })
-    .comprobar(PIN, cod, EST);
-}
-
-function pintar(r, cod, metodo) {
-  var res = $('res'); res.innerHTML = '';
+  if (cod.length !== 6) { SES = null; res.className = 'card warn'; linea(res, 'El número del cupón tiene 6 cifras.', 'res-t'); return; }
+  var s = SES = { cod: cod, metodo: metodo, r: null, espera: false, intentos: 0 };
+  $('cod').blur();
+  s.cab = linea(res, '', ''); linea(s.cab, '⏳ Comprobando ' + bonito(cod) + '…', 'res-t');
+  s.venta = bloqueVenta(res, true);
+  s.aviso = linea(res, '', 'muted');
+  s.b = document.createElement('button'); s.b.textContent = 'Canjear ahora'; res.appendChild(s.b);
+  s.b.onclick = function () { pulsarCanjear(s); };
   res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  consultar(s);
+}
+function consultar(s) {
+  google.script.run
+    .withSuccessHandler(function (r) {
+      if (SES !== s) return;
+      // El cliente acaba de escanear y su cupón aún se está guardando: se vuelve a mirar solo
+      if (r.estado === 'NO_EXISTE' && s.intentos++ < 3) {
+        s.cab.innerHTML = ''; linea(s.cab, '⏳ Buscando el cupón ' + bonito(s.cod) + '…', 'res-t');
+        setTimeout(function () { if (SES === s) consultar(s); }, 1200); return;
+      }
+      if (r.estado !== 'VALIDO') { SES = null; return pintarNo(r); }
+      s.r = r; $('res').className = 'card ok'; s.cab.innerHTML = '';
+      linea(s.cab, '✅ Cupón válido', 'res-t'); linea(s.cab, r.oferta, 'oferta');
+      linea(s.cab, 'Origen: ' + r.colab + ' · escaneado el ' + r.escaneo + ' · caduca el ' + r.caduca, 'muted');
+      if (s.espera) confirmar(s);
+    })
+    .withFailureHandler(function (err) {
+      if (SES !== s) return;
+      if (pinMalo(err)) { SES = null; $('res').style.display = 'none'; return volverAlLogin(err.message); }
+      SES = null; var res = $('res'); res.innerHTML = ''; res.className = 'card ko';
+      linea(res, err.message + ' Si no se arregla, haz una foto al cupón y súbela luego.', 'res-t');
+    })
+    .comprobar(PIN, s.cod, EST);
+}
+function pintarNo(r) {
+  var res = $('res'); res.innerHTML = '';
   if (r.estado === 'NO_EXISTE') { res.className = 'card ko'; linea(res, '❌ Código no válido', 'res-t'); linea(res, 'No existe ningún cupón con ese número. Revisa que esté bien escrito.', 'muted'); return; }
   if (r.estado === 'CANJEADO') { res.className = 'card ko'; linea(res, '❌ Ya canjeado', 'res-t'); linea(res, 'Se usó el ' + r.canje + ' en ' + r.estacion + '.', 'muted'); linea(res, 'Origen: ' + r.colab + ' · escaneado el ' + r.escaneo, 'muted'); return; }
   if (r.estado === 'CADUCADO') { res.className = 'card warn'; linea(res, '⚠️ Cupón caducado', 'res-t'); linea(res, 'Caducó el ' + r.caduca + '. Origen: ' + r.colab + '.', 'muted'); return; }
-  if (r.estado === 'OTRA_ESTACION') { res.className = 'card warn'; linea(res, '⚠️ No vale en esta estación', 'res-t'); linea(res, 'Este cupón de ' + r.colab + ' solo vale en: ' + r.validoEn + '.', 'muted'); return; }
-  res.className = 'card ok';
-  linea(res, '✅ Cupón válido', 'res-t');
-  linea(res, r.oferta, 'oferta');
-  linea(res, 'Origen: ' + r.colab + ' · escaneado el ' + r.escaneo + ' · caduca el ' + r.caduca, 'muted');
-  var venta = bloqueVenta(res, true);
-  var aviso = linea(res, '', 'muted');
-  var b = document.createElement('button'); b.textContent = 'Canjear ahora'; res.appendChild(b);
-  b.onclick = function () {
-    var d = venta.leer();
-    if (!d.combustible) { aviso.textContent = '⚠️ Marca el combustible.'; return; }
-    if (!d.litros.trim() || !d.importe.trim()) { aviso.textContent = '⚠️ Escribe los litros y el importe del ticket.'; return; }
-    if (litrosRaros(b, aviso, d.litros, d.importe)) return;
-    aviso.textContent = ''; aviso.style.color = ''; aviso.style.fontWeight = '';
-    b.disabled = true;
-    google.script.run
-      .withSuccessHandler(function (x) {
-        res.innerHTML = ''; res.className = 'card ok';
-        linea(res, '✔ Canjeado', 'res-t'); linea(res, 'Aplica: ' + x.oferta, 'oferta');
-        $('cod').value = '';
-        try { history.replaceState(null, '', location.pathname); } catch (e) {}
-      })
-      .withFailureHandler(function (err) { b.disabled = false; res.className = 'card ko'; res.innerHTML = ''; linea(res, err.message, 'res-t'); })
-      .canjear(PIN, cod, EST, venta.leer(), metodo);
-  };
+  res.className = 'card warn'; linea(res, '⚠️ No vale en esta estación', 'res-t'); linea(res, 'Este cupón de ' + r.colab + ' solo vale en: ' + r.validoEn + '.', 'muted');
 }
+function pulsarCanjear(s) {
+  var d = s.venta.leer(), aviso = s.aviso;
+  aviso.style.color = '#b45309'; aviso.style.fontWeight = '700';
+  if (!d.combustible) { aviso.textContent = '⚠️ Marca el combustible.'; return; }
+  if (!litrosNum(d.litros) || !litrosNum(d.importe)) { aviso.textContent = '⚠️ Escribe los litros y el importe del ticket.'; return; }
+  if (litrosNum(d.litros) > 400) { aviso.textContent = '⚠️ Revisa los litros: ' + d.litros + ' L parece demasiado.'; return; }
+  if (litrosNum(d.importe) > 1000) { aviso.textContent = '⚠️ Revisa el importe: ' + d.importe + ' € parece demasiado.'; return; }
+  if (litrosRaros(s.b, aviso, d.litros, d.importe)) return;
+  aviso.textContent = ''; aviso.style.color = ''; aviso.style.fontWeight = '';
+  s.d = d; s.b.disabled = true;
+  if (s.r) confirmar(s); else { s.espera = true; s.b.textContent = 'Terminando de comprobar…'; }
+}
+function confirmar(s) {
+  SES = null;
+  var ref = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  var res = $('res'); res.innerHTML = ''; res.className = 'card ok';
+  linea(res, '✔ Canjeado', 'res-t'); linea(res, 'Aplica: ' + s.r.oferta, 'oferta');
+  var st = linea(res, '⏳ Guardando…', 'muted'); st.id = 'g_' + ref;
+  var b = document.createElement('button'); b.textContent = 'Siguiente cupón'; b.style.marginTop = '10px'; res.appendChild(b);
+  b.onclick = function () { res.style.display = 'none'; $('cod').value = ''; $('cod').focus(); };
+  $('cod').value = '';
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  s.d.ref = ref;
+  var l = pendientes(); l.push({ ref: ref, cod: s.cod, est: EST, venta: s.d, metodo: s.metodo }); guardarPendientes(l);
+  enviarPendientes();
+}
+/* Cola de canjes por guardar: queda en el móvil hasta que la hoja confirma. No guarda el PIN. */
+var ENVIANDO = {};
+function pendientes() { try { return JSON.parse(ls('canjes_pend') || '[]') || []; } catch (e) { return []; } }
+function guardarPendientes(l) { ls('canjes_pend', l.length ? JSON.stringify(l) : null); pintarPendientes(); }
+function quitarPendiente(ref) { guardarPendientes(pendientes().filter(function (x) { return x.ref !== ref; })); }
+function pintarPendientes() {
+  var n = pendientes().filter(function (x) { return x.fallo; }).length, a = $('avisoPend');
+  if (!n) { if (a) a.remove(); return; }
+  if (!a) { a = linea($('avisos'), '', 'card warn'); a.id = 'avisoPend'; }
+  a.textContent = '⏳ ' + (n === 1 ? 'Hay 1 canje' : 'Hay ' + n + ' canjes') + ' sin guardar por falta de conexión. Se envía solo en cuanto vuelva: no cierres la página.';
+}
+function enviarPendientes() {
+  if (!PIN) return;
+  pendientes().forEach(function (x) {
+    if (ENVIANDO[x.ref]) return; ENVIANDO[x.ref] = true;
+    var st = function () { return $('g_' + x.ref); };
+    google.script.run
+      .withSuccessHandler(function () { delete ENVIANDO[x.ref]; quitarPendiente(x.ref); if (st()) st().textContent = '✔ Guardado'; })
+      .withFailureHandler(function (err) {
+        delete ENVIANDO[x.ref];
+        if (pinMalo(err)) return volverAlLogin(err.message + ' Hay un canje por guardar: entra otra vez y se envía solo.');
+        if (err.red || !/ya se canje|caducado|no es válido|no existe|Revisa|Marca|Escribe|Elige/i.test(err.message)) {
+          guardarPendientes(pendientes().map(function (y) { if (y.ref === x.ref) y.fallo = true; return y; }));
+          if (st()) st().textContent = '⏳ Sin conexión: se guardará solo en cuanto vuelva.';
+          return;
+        }
+        quitarPendiente(x.ref);
+        if (st()) { st().parentNode.className = 'card ko'; st().parentNode.style.display = 'none'; }
+        var a = linea($('avisos'), '', 'card ko');
+        linea(a, '❌ El cupón ' + bonito(x.cod) + ' no se ha canjeado', 'res-t'); linea(a, err.message + ' (' + x.venta.litros + ' L, ' + x.venta.importe + ' €)', 'muted');
+        var b = document.createElement('button'); b.className = 'mini'; b.textContent = 'Entendido'; b.onclick = function () { a.remove(); }; a.appendChild(b);
+        scrollTo({ top: 0, behavior: 'smooth' });
+      })
+      .canjear(PIN, x.cod, x.est, x.venta, x.metodo);
+  });
+}
+setInterval(enviarPendientes, 15000);
+window.addEventListener('online', enviarPendientes);
+window.addEventListener('beforeunload', function (e) { if (pendientes().length) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---- Canje con foto ---- */
 $('fileIn').addEventListener('change', function () {
@@ -239,6 +330,11 @@ function leerFoto(file) {
 }
 
 $('cod').addEventListener('keydown', function (e) { if (e.key === 'Enter') comprobar('MANUAL'); });
+// Con la sexta cifra se comprueba solo, sin pulsar nada
+$('cod').addEventListener('input', function () {
+  var c = this.value.replace(/\D/g, '').slice(0, 6);
+  if (c.length === 6) { this.value = bonito(c); if (!SES || SES.cod !== c) comprobar('MANUAL'); }
+});
 $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') entrar(); });
 // Viene de escanear un QR y el móvil ya recuerda estación y PIN: entra y comprueba solo
 
@@ -294,7 +390,7 @@ function tick() {
       }
     }
   }
-  scanTimer = setTimeout(tick, 180);
+  scanTimer = setTimeout(tick, 90);
 }
 function pararScan() {
   if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
