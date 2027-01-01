@@ -2,6 +2,10 @@
 var DEMO_URL = 'https://cupones-tenerife.github.io/demo/';
 // ?comercio=ID: la misma demo con el nombre, el logo y los comercios reales. Solo lee: no crea cupones ni cuenta como escaneo.
 var DEMO_COMERCIO = (new URLSearchParams(location.search).get('comercio') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+// ?para=Nombre: demo para una persona (comercial, conocido…) a la que se le propone colaborar. El nombre solo va en el enlace.
+var DEMO_PARA = (new URLSearchParams(location.search).get('para') || '').replace(/[^A-Za-zÀ-ÖØ-öø-ÿ .'-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+if (DEMO_PARA) DEMO_COMERCIO = 'para';
+var DEMO_QS = DEMO_PARA ? 'para=' + encodeURIComponent(DEMO_PARA) : DEMO_COMERCIO ? 'comercio=' + DEMO_COMERCIO : '';
 function demoReal(fn, args, ok, ko) {
   fetch('https://script.google.com/macros/s/AKfycbzgNa6bMNhzGr9789e8mH4UMdEwYkJ26itLybetPKZPJpABa1_5bpZjrw1MDQYMZwy4Rw/exec', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow', credentials: 'omit' })
     .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error); ok(j.r); }).catch(function (e) { if (ko) ko(e); });
@@ -64,8 +68,9 @@ var DEMO = (function () {
     fisiomov: { nombre: 'Fisiomov', ini: 'FI', color: '#0b6e78', est: [['BP El Ramal', 'C/ Carmenaty, 14 (Travesía Ramal) · 38300 La Orotava']] }
   };
   if (DEMO_COMERCIO) {
-    DEMO_URL += 'cliente.html?comercio=' + DEMO_COMERCIO;
+    DEMO_URL += 'cliente.html?' + DEMO_QS;
     var ficha = null, pro = Object.prototype.hasOwnProperty.call(PROPUESTAS, DEMO_COMERCIO) ? PROPUESTAS[DEMO_COMERCIO] : null;
+    if (DEMO_PARA) pro = { nombre: DEMO_PARA, ini: DEMO_PARA.slice(0, 2).toUpperCase(), color: '#0a7d12', est: EST.map(function (e) { return [e, 'Tenerife']; }) };
     if (pro) {
       ficha = { nombre: pro.nombre, ini: pro.ini, color: pro.color, sobre: '#ffffff', logo: pro.logo || '', oferta: OFERTA, ocultable: false, aviso: '', web: '', mensaje: '',
         estaciones: pro.est.map(function (e) { return { n: e[0], d: e[1], maps: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e[0] + ', ' + e[1]) }; }) };
