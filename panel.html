@@ -68,12 +68,13 @@ body.lectura .solo-gestora{display:none!important}
 <body>
 <div class="wrap wide">
   <h1>Colaboraciones</h1>
-  <div class="card" id="login" style="max-width:420px">
-    <label class="muted">PIN del panel</label>
-    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
-    <button id="btnEntrar" onclick="cargar()">Entrar</button>
-    <p id="msg" class="muted"></p>
-  </div>
+  <form class="card" id="login" style="max-width:420px" onsubmit="cargar(); return false">
+    <input type="text" name="username" value="Panel de colaboraciones" autocomplete="username" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;padding:0;border:0">
+    <label class="muted" for="pin">PIN del panel</label>
+    <input id="pin" name="password" type="password" inputmode="numeric" autocomplete="current-password">
+    <button id="btnEntrar" type="submit">Entrar</button>
+    <p id="msg" class="muted">Solo la primera vez: este móvil lo recuerda.</p>
+  </form>
   <div id="app" style="display:none">
     <div class="barra">
       <div class="tabs">
@@ -249,7 +250,6 @@ document.querySelectorAll('.tab[data-t]').forEach(function (b) {
 });
 ['fDesde', 'fHasta', 'fColab', 'hEstado'].forEach(function (id) { $(id).addEventListener('change', pintarTodo); });
 $('hBuscar').addEventListener('input', pintarHistorial);
-$('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') cargar(); });
 
 function cargar() {
   if (!PIN) PIN = $('pin').value.trim();
@@ -257,11 +257,14 @@ function cargar() {
   google.script.run
     .withSuccessHandler(function (d) {
       $('btnEntrar').disabled = false; $('msg').textContent = '';
-      D = d; prepararDatos(); lsP('pin_admin', PIN);
+      D = d; prepararDatos(); lsP('pin_admin', PIN); try { navigator.storage.persist().catch(function () {}); } catch (e) {}
       $('login').style.display = 'none'; $('app').style.display = 'block';
       pintarTodo(); pintarCarteles(); marcaHora();
     })
-    .withFailureHandler(function (err) { PIN = ''; lsP('pin_admin', null); $('btnEntrar').disabled = false; $('msg').textContent = err.message; $('login').style.display = 'block'; $('app').style.display = 'none'; })
+    .withFailureHandler(function (err) {
+      // Solo se olvida si el PIN ya no vale; un corte de conexión no lo borra.
+      PIN = ''; if (!err.red && /PIN/i.test(err.message) && !/intentos/i.test(err.message)) { lsP('pin_admin', null); $('pin').value = ''; }
+      $('btnEntrar').disabled = false; $('msg').textContent = err.message; $('login').style.display = 'block'; $('app').style.display = 'none'; })
     .datosPanel(PIN);
 }
 
