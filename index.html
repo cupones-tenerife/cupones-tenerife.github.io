@@ -147,7 +147,11 @@ var LANG=(function(){var q=(new URLSearchParams(location.search).get('lang')||''
 if(!I18N[LANG])LANG=/^(ca|gl|eu)$/.test(LANG)?'es':'en';
 // Una murga no tiene «clientes»: en español se dice «ser de la Murga…» (23/12/2026)
 function T() { var t = T0.apply(null, arguments); return LANG === 'es' && typeof t === 'string' && typeof DATOS === 'object' && DATOS && /^murga /i.test(DATOS.nombre || '') ? t.replace(/cliente de(?= |$)/g, 'de la').replace(/CLIENTE DE(?= |$)/g, 'DE LA') : t; }
-function T0(k){var t=(I18N[LANG]&&I18N[LANG][k])||I18N.es[k]||k;for(var i=1;i<arguments.length;i++)t=t.split('{'+(i-1)+'}').join(arguments[i]);return t;}
+// QR personal de la gestora (01/01/2027): no es un comercio, así que no se dice «cliente de»
+var I18N_PERSONAL = {"es": {"sercli": "Conocer a", "wa1": "🎉 ¡Mi descuento en las estaciones BP gracias a {0}!", "title": "¡Enhorabuena! Tu descuento gracias a {0}", "porser": "Gracias a {0}", "imgPor": "GRACIAS A {0}", "share": "Mi descuento BP gracias a {0}", "caducado": "Este cupón caducó el {0}. Toca el botón para conseguir otro."}, "en": {"sercli": "Knowing", "wa1": "🎉 My discount at BP stations thanks to {0}!", "title": "Congratulations! Your discount thanks to {0}", "porser": "Thanks to {0}", "imgPor": "THANKS TO {0}", "share": "My BP discount thanks to {0}", "caducado": "This coupon expired on {0}. Tap the button to get a new one."}, "de": {"sercli": "Als Gast von", "wa1": "🎉 Mein Rabatt an BP-Tankstellen dank {0}!", "title": "Glückwunsch! Ihr Rabatt dank {0}", "porser": "Dank {0}", "imgPor": "DANK {0}", "share": "Mein BP-Rabatt dank {0}", "caducado": "Dieser Gutschein ist am {0} abgelaufen. Tippen Sie auf die Schaltfläche für einen neuen."}, "fr": {"sercli": "Connaître", "wa1": "🎉 Ma remise dans les stations BP grâce à {0} !", "title": "Félicitations ! Votre remise grâce à {0}", "porser": "Grâce à {0}", "imgPor": "GRÂCE À {0}", "share": "Ma remise BP grâce à {0}", "caducado": "Ce coupon a expiré le {0}. Touchez le bouton pour en obtenir un autre."}, "it": {"sercli": "Conoscere", "wa1": "🎉 Il mio sconto nelle stazioni BP grazie a {0}!", "title": "Congratulazioni! Il tuo sconto grazie a {0}", "porser": "Grazie a {0}", "imgPor": "GRAZIE A {0}", "share": "Il mio sconto BP grazie a {0}", "caducado": "Questo coupon è scaduto il {0}. Tocca il pulsante per averne un altro."}};
+var COLAB_VER = '';
+function esPersonal() { return ID === 'abigail' || COLAB_VER === 'abigail'; }
+function T0(k){var t=(esPersonal()&&(I18N_PERSONAL[LANG]||{})[k])||(I18N[LANG]&&I18N[LANG][k])||I18N.es[k]||k;for(var i=1;i<arguments.length;i++)t=t.split('{'+(i-1)+'}').join(arguments[i]);return t;}
 function ofertaT(o){if(LANG==='es')return o;var m=/(\d+)\s*cts\/L en carburantes Active.*?(\d+)\s*cts\/L en (?:carburantes )?Ultimate/i.exec(o||'');return m?T('oferta',m[1],m[2]):o;}
 function errT(m){m=String(m||'');if(/no est\u00e1 activa/i.test(m))return T('inactiva');return m;}
 function cambiarIdioma(l){try{localStorage.setItem('lang',l);}catch(e){}var u=new URL(location.href);u.searchParams.set('lang',l);location.replace(u.toString());}
@@ -407,6 +411,7 @@ function arrancar() {
     google.script.run
       .withSuccessHandler(function (r) {
         if (r.error) return mostrarError(r.error);
+        COLAB_VER = (r.cupon && r.cupon.id) || '';
         pintarComercio(r.p); mostrarPrincipal();
         var c = r.cupon;
         if (c.estado === 'CANJEADO' || c.estado === 'CADUCADO') { leerOculto(); aplicarOculto(); }
